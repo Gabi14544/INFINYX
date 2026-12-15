@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { deriveAuthPassword } from "../../../core/crypto/vaultCrypto";
 import { clearSensitiveState } from "../../../shared/lib/sensitiveState";
 import { supabase } from "../../../shared/lib/supabase";
-import { type AuthStore, initial, errorMessage, deriveVaultKey } from "./authModel";
+import { type AuthStore, initial, errorMessage, deriveVaultKey, existingAccount } from "./authModel";
 export type { AuthStore } from "./authModel";
 let operation = 0;
 let subscription: { unsubscribe: () => void } | null = null;
@@ -27,6 +27,10 @@ export const useAuthStore = create<AuthStore>()((set, get) => ({
         password: authPassword,
       });
       if (current !== operation) return;
+      if (!data?.session && existingAccount(error, data?.user)) {
+        set({ ...initial, error: "Ya existe una cuenta con este correo. Inicia sesión con tu contraseña maestra." });
+        return "existing" as const;
+      }
       if (error) throw error;
       if (!data.user) throw new Error("No se pudo crear la cuenta.");
       if (!data.session) {

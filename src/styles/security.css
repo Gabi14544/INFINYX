@@ -28,9 +28,7 @@
   flex-wrap: wrap;
   gap: 12px;
 }
-.security-grid .stamp {
-  flex: none;
-}
+.security-grid .stamp { flex: none; }
 .stamp.violet {
   color: #6942c4;
 }
@@ -192,3 +190,11 @@
     margin-top: 12px;
   }
 }
+.key-feedback:empty { display: none; }
+.security-grid .key-feedback p {
+  padding: 10px 14px;
+  border-radius: var(--round);
+  background: color-mix(in srgb, currentColor 9%, var(--surface));
+  color: var(--green);
+}
+.security-grid .key-feedback p[role="alert"] { color: var(--red); }

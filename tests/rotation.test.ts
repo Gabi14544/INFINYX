@@ -6,12 +6,25 @@ import { useAuthStore } from "../src/features/auth/stores/useAuthStore";
 import { useDownloadAuthStore } from "../src/features/vault/stores/useDownloadAuthStore";
 import { deriveKey, hexToBuffer } from "../src/core/crypto/vaultCrypto";
 import { createEnvelope, randomSecret, unlockEnvelope, legacyBytes } from "../src/core/crypto/envelope";
-const fake = vi.hoisted(() => ({ updateUser: vi.fn(), getSession: vi.fn(), verifyOtp: vi.fn(), challenge: vi.fn(), invoke: vi.fn() }));
+const fake = vi.hoisted(() => ({
+  updateUser: vi.fn(),
+  getSession: vi.fn(),
+  verifyOtp: vi.fn(),
+  challenge: vi.fn(),
+  invoke: vi.fn(),
+}));
 vi.mock("../src/shared/lib/supabase", () => ({
   supabase: {
     auth: { ...fake, mfa: { challengeAndVerify: fake.challenge } },
     functions: { invoke: fake.invoke },
-    from: () => ({ select: () => ({ eq: () => ({ single: async () => ({ data: { vault_salt: "cc".repeat(32) } }) }) }) }),
+    from: () => ({
+      select: () => ({
+        eq: () => ({
+          abortSignal() { return this; },
+          single: async () => ({ data: { vault_salt: "cc".repeat(32) } }),
+        }),
+      }),
+    }),
   },
 }));
 const master = "test original passphrase";
@@ -61,4 +74,12 @@ it("checks OTP, TOTP and the code before allowing recovery", async () => {
   expect(fake.updateUser).not.toHaveBeenCalled();
   await attempt(code);
   expect(fake.updateUser).toHaveBeenCalledTimes(1);
+});
+
+it("discards cached authorization if a rotation response is lost", async () => {
+  useDownloadAuthStore.getState().setDownloadSessionPassword("old password");
+  fake.invoke.mockRejectedValueOnce(new Error("Connection lost"));
+  await expect(rotateSecondary("old password", next)).rejects.toThrow("Connection lost");
+  expect(useDownloadAuthStore.getState().downloadSessionPassword).toBeNull();
+  expect(fake.invoke).toHaveBeenCalledTimes(1);
 });

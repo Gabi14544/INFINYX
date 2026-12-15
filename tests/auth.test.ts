@@ -140,3 +140,37 @@ it("requires a confirmed second factor before deriving the key", async () => {
   expect(fake.challenge).toHaveBeenLastCalledWith({ factorId: "factor", code: "123456" });
   expect(useAuthStore.getState().vaultKey).not.toBeNull();
 });
+
+it.each([
+  { data: { user: { ...user, identities: [] }, session: null }, error: null },
+  { data: { user: null }, error: { code: "email_exists", message: "Already registered" } },
+  { data: { user: null }, error: { code: "user_already_exists", message: "Duplicate" } },
+  { data: { user: null }, error: new Error("User already registered") },
+])("never stores a registration secret or enables resend for an existing account (%#)", async (result) => {
+  fake.signUp.mockResolvedValueOnce(result);
+  const auth = useAuthStore.getState();
+  expect(await auth.signUp(user.email!, "long registration passphrase")).toBe("existing");
+  expect(useAuthStore.getState()).toMatchObject({
+    isAwaitingOtp: false,
+    otpEmail: null,
+    tempRegistrationPassword: null,
+    registrationExpiresAt: null,
+    isLoading: false,
+    error: expect.stringContaining("Ya existe una cuenta"),
+  });
+  expect(await auth.resendSignUpOtp()).toBe(false);
+  expect(fake.resend).not.toHaveBeenCalled();
+  expect(fake.signIn).not.toHaveBeenCalled();
+});
+
+it("accepts a genuine email registration and preserves unrelated provider errors", async () => {
+  const auth = useAuthStore.getState();
+  fake.signUp.mockResolvedValueOnce({ data: {}, error: new Error("offline") });
+  await auth.signUp(user.email!, "long registration passphrase");
+  expect(useAuthStore.getState().error).toBe("offline");
+  expect(useAuthStore.getState().isAwaitingOtp).toBe(false);
+  fake.signUp.mockResolvedValueOnce({ data: { user: { ...user, identities: [{ provider: "email" }] }, session: null } });
+  await auth.signUp(user.email!, "long registration passphrase");
+  expect(useAuthStore.getState().isAwaitingOtp).toBe(true);
+  auth.cancelOtpFlow();
+});

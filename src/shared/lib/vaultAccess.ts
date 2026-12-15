@@ -15,15 +15,16 @@ export async function vaultAccess<T>(
         body: { action, password, ...extra },
         signal: controller.signal,
       });
-      // Bound only the read-only status query; a slow mutation may still commit.
-      if (action !== "status") return await request;
+      if (action !== "status" && action !== "rotate") return await request;
+      // A timed-out rotation may have reached the server. Never retry it automatically.
+      const rotating = action === "rotate";
       return await Promise.race([
         request,
         new Promise<never>((_, reject) => {
           timer = setTimeout(() => {
-            reject(new Error(statusError));
+            reject(new Error(rotating ? "Cambio sin confirmar." : statusError));
             controller.abort();
-          }, 12_000);
+          }, rotating ? 25_000 : 12_000);
         }),
       ]);
     } finally {

@@ -49,6 +49,30 @@ export async function testFiles({ page, id, admin, temporaryFolder }) {
   const download = await downloading;
   assert((await readFile(await download.path())).equals(payload));
   console.log("PASS: Descarga y descifrado real idénticos al original en Chromium");
+  if (process.env.INFINYX_LOCAL_TEST === "1") {
+    const replacement = randomUUID();
+    await page.getByRole("button", { name: "Seguridad" }).click();
+    const panel = page.locator("details").filter({ hasText: "Cambiar contraseña de descarga" });
+    await panel.locator("summary").click();
+    await panel.locator("[name=current]").fill(second);
+    await panel.locator("[name=next]").fill(replacement);
+    await panel.locator("[name=confirm]").fill(replacement);
+    await panel.getByRole("button", { name: "Confirmar cambio" }).click();
+    await expect(panel.getByRole("status")).toContainText("actualizada", { timeout: 15000 });
+    await page.getByRole("button", { name: "Documentos", exact: true }).click();
+    await page.getByRole("button", { name: "Descargar archivo browser-check.txt", exact: true }).click();
+    const field = dialog.getByLabel("Contraseña de descarga y eliminación", { exact: true });
+    const authorize = dialog.getByRole("button", { name: "Autorizar pestaña", exact: true });
+    await field.fill(second);
+    await authorize.click();
+    await expect(dialog.getByRole("alert")).toContainText("incorrecta");
+    console.log("PASS: Tras cambiar la contraseña, se invalida la autorización y se rechaza la clave anterior");
+    await field.fill(replacement);
+    const file = page.waitForEvent("download", { timeout: 20000 });
+    await authorize.click();
+    assert((await readFile(await (await file).path())).equals(payload));
+    console.log("PASS: Descarga idéntica con la nueva contraseña");
+  }
   await page.getByRole("button", { name: "Eliminar browser-check.txt", exact: true }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Eliminar documento", exact: true }).click();
   await expect(page.getByText("Tu bóveda está vacía")).toBeVisible({

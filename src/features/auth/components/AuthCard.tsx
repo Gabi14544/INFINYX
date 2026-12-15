@@ -13,6 +13,18 @@ export default function AuthCard() {
   const [visible, show] = useState(false);
   const [resent, notify] = useState(false);
   const waiting = auth.isAwaitingOtp;
+  function selectTab(create: boolean) {
+    tab(create);
+    const url = new URL(location.href);
+    if (create) url.searchParams.set("registro", "");
+    else url.searchParams.delete("registro");
+    history.replaceState(history.state, "", url);
+    show(false);
+    pass("");
+    totp("");
+    code("");
+    notify(false);
+  }
   const strength = Math.min(4, Math.floor(password.length / 6) + Number(/\d/.test(password) && /[^a-z0-9]/i.test(password)));
   return (
     <main className="login">
@@ -37,24 +49,33 @@ export default function AuthCard() {
             e.preventDefault();
             auth.clearError();
             if (waiting) {
-              await auth.verifySignUpOtp(otp);
+              if (await auth.verifySignUpOtp(otp)) selectTab(false);
               code("");
-              tab(false);
               return;
             }
-            if (register) await auth.signUp(email, password);
-            else await auth.signIn(email, password, factor);
+            if (register) {
+              const normalized = email.trim().toLowerCase();
+              setEmail(normalized);
+              notify(false);
+              if ((await auth.signUp(normalized, password)) === "existing") selectTab(false);
+            } else await auth.signIn(email, password, factor);
             pass("");
             totp("");
           }}
         >
           <small>INFINYX / ACCESO</small>
           <h2>
-            {waiting ? "Confirma tu correo" : register ? "Crea tu bóveda" : auth.user ? "Desbloquea tu bóveda" : "Acceso a la bóveda"}
+            {waiting
+              ? "Confirma tu correo"
+              : register
+                ? "Crea tu bóveda"
+                : auth.user
+                  ? "Desbloquea tu bóveda"
+                  : "Acceso a la bóveda"}
           </h2>
           {waiting ? (
             <>
-              <p>Introduce el código enviado a {auth.otpEmail}.</p>
+              <p>Introduce el código de confirmación de {auth.otpEmail}. Si tu cuenta ya está activa, inicia sesión.</p>
               <label>
                 Código de confirmación
                 <input
@@ -72,6 +93,15 @@ export default function AuthCard() {
               <button type="button" onClick={() => auth.cancelOtpFlow()}>
                 Cancelar
               </button>
+              <button
+                type="button"
+                onClick={() => {
+                  auth.cancelOtpFlow();
+                  selectTab(false);
+                }}
+              >
+                Ya tengo cuenta. Iniciar sesión
+              </button>
               {resent && <p role="status">Correo reenviado</p>}
             </>
           ) : (
@@ -83,10 +113,10 @@ export default function AuthCard() {
                     role="tab"
                     key={String(v)}
                     aria-selected={v === register}
+                    disabled={auth.isLoading}
                     onClick={() => {
-                      tab(v);
+                      selectTab(v);
                       auth.clearError();
-                      pass("");
                     }}
                   >
                     {v ? "Crear cuenta" : "Iniciar Sesión"}
@@ -95,7 +125,17 @@ export default function AuthCard() {
               </div>
               <label>
                 Email corporativo
-                <input type="email" required value={email} autoComplete="username" onChange={(e) => setEmail(e.target.value)} />
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  autoComplete="username"
+                  disabled={auth.isLoading}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    auth.clearError();
+                  }}
+                />
               </label>
               <label>
                 Contraseña maestra

@@ -1,3 +1,4 @@
+import { useAuthStore } from "../auth/stores/useAuthStore";
 import { supabase } from "../../shared/lib/supabase";
 import { createEnvelope, openEnvelope, legacyBytes, importVaultKey } from "../../core/crypto/envelope";
 import { deriveAuthPassword, encryptBuffer, decryptBuffer } from "../../core/crypto/vaultCrypto";
@@ -49,10 +50,17 @@ export async function recover(email: string, token: string, code: string, totp: 
   }
 }
 export async function rotateSecondary(current: string, next: string) {
+  if (!current) throw Error("Introduce la contraseña de descarga actual.");
+  if (next.length < 15 || next.length > 1024) throw Error("La nueva contraseña debe tener entre 15 y 1024 caracteres.");
+  if (next === current) throw Error("Elige una contraseña distinta de la actual.");
   const { user, check } = activeVault();
   await requireSeparatePassword(next, user);
   check();
-  await vaultAccess("rotate", current, { next });
-  check();
-  useDownloadAuthStore.getState().reset();
+  // A lost response may hide a committed change. Ask for authorization again in either case.
+  try {
+    await vaultAccess("rotate", current, { next });
+    check();
+  } finally {
+    if (useAuthStore.getState().user?.id === user.id) useDownloadAuthStore.getState().reset();
+  }
 }

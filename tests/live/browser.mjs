@@ -74,6 +74,15 @@ try {
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(new URL("/acceso", process.env.INFINYX_TEST_APP_URL ?? "http://127.0.0.1:5182/").href);
+  if (process.env.INFINYX_LOCAL_TEST === "1") {
+    await page.getByRole("tab", { name: "Crear cuenta" }).click();
+    await page.getByLabel("Email corporativo").fill(email);
+    await page.getByLabel("Contraseña maestra", { exact: true }).fill(randomUUID());
+    await page.getByRole("button", { name: "Crear mi bóveda" }).click();
+    await expect(page.getByRole("alert")).toContainText("Ya existe una cuenta");
+    await expect(page.getByLabel("Código de confirmación")).toHaveCount(0);
+    console.log("PASS: Una cuenta confirmada vuelve al inicio de sesión sin solicitar código");
+  }
   await page.getByLabel("Email corporativo").fill(email);
   await page.getByLabel("Contraseña maestra", { exact: true }).fill(master);
   await page.getByRole("button", { name: "Desbloquear bóveda" }).click();

@@ -16,7 +16,12 @@ export async function requireSeparatePassword(password: string, activeUser: { id
     }
     throw Error("Elige una contraseña distinta de la maestra.");
   }
-  const { data, error: profileError } = await supabase.from("profiles").select("vault_salt").eq("id", activeUser.id).single();
+  const { data, error: profileError } = await supabase
+    .from("profiles")
+    .select("vault_salt")
+    .eq("id", activeUser.id)
+    .abortSignal(AbortSignal.timeout(12_000))
+    .single();
   if (profileError || !data) throw new Error("No se pudo comprobar la configuración de la bóveda.");
   const candidateKey = await deriveKey(password, new Uint8Array(hexToBuffer(data.vault_salt)));
   const context = {
