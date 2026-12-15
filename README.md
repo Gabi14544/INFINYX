@@ -1,9 +1,25 @@
-# INFINYX · 3.0.0-rc.2
+# INFINYX · 3.0.0-beta.1
 
-Bóveda personal con cifrado en el navegador. React 19, TypeScript, Vite, Zustand,
-Web Crypto, Supabase Auth, PostgreSQL, Storage y la función `vault-access`.
-Esta candidata está destinada a validación con archivos de prueba.
-Los documentos de v2 en `docs/` son antecedentes históricos.
+INFINYX cifra documentos y carpetas en el navegador antes de subirlos. La bóveda
+permite buscar archivos, organizarlos, consultar hasta tres versiones por documento
+y comprobar la integridad de una descarga.
+
+**Beta para evaluación con datos de prueba.** Conserva copias independientes y
+comprueba que puedes restaurarlas. Consulta los [cambios](CHANGELOG.md) y la
+[política de seguridad](SECURITY.md) antes de usarla.
+
+## Cómo funciona
+
+| Etapa | Responsabilidad |
+| --- | --- |
+| Acceso | Supabase Auth verifica la credencial derivada. El navegador abre la bóveda con la contraseña maestra. |
+| Protección | Web Crypto cifra el contenido y los metadatos por separado. Las carpetas se empaquetan en ZIP antes de cifrarse. |
+| Organización | PostgreSQL almacena la biblioteca cifrada y comprueba su revisión para evitar que una pestaña sobrescriba otra. |
+| Descarga | La función `vault-access` valida la sesión, el segundo factor cuando corresponde y la contraseña adicional. El navegador descifra y verifica la huella. |
+| Actividad | El servidor registra acciones como subidas y autorizaciones de descarga. |
+
+El cliente utiliza React 19, TypeScript, Vite y Zustand. Supabase proporciona
+Auth, PostgreSQL y Storage. Los informes sobre v2 en `docs/` describen versiones anteriores.
 
 ## Inicio rápido
 
@@ -14,9 +30,9 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Abre http://127.0.0.1:5173/ para ver la portada o /demo para trabajar con datos
+Abre http://127.0.0.1:5173/ para ver la portada o [la demo](http://127.0.0.1:5173/demo) para trabajar con datos
 ficticios en memoria. La demo se restablece al recargar. No requiere credenciales.
-El acceso conectado está en /acceso y el alta en /acceso?registro.
+Para acceder a `/acceso` o `/acceso?registro`, configura un entorno conectado o usa Supabase local.
 
 ## Bóveda de pruebas con Supabase local
 
@@ -60,7 +76,7 @@ Detén Vite con Ctrl+C y finaliza la pila local con `pnpm exec supabase stop`.
    Las marcas se conservan en el perfil cifrado. En /demo se pierden al recargar.
 
 Las tarjetas de Actividad cuentan los eventos cargados con los filtros actuales.
-Una descarga autorizada confirma el permiso, no la finalización de la transferencia.
+Una autorización indica que se permitió la descarga. El dispositivo puede interrumpir la transferencia después.
 
 ## Validación
 
@@ -90,9 +106,25 @@ sus datos. No hace falta configurar una clave privilegiada en el frontend.
 Los comandos test:live y test:live:browser son para integración remota explícita
 con un proyecto de ensayo autorizado y separado. No los uses sobre producción.
 
-GitHub Actions ejecuta checks.yml en push y pull request a main y de forma manual.
-El flujo valida el código, lanza la matriz de navegadores y prueba la pila local.
-No despliega el producto ni modifica la protección de ramas.
+## Integración continua
+
+El flujo [Checks](.github/workflows/checks.yml) se ejecuta en cada pull request
+hacia `main` y en cada push a `main`. Una vez integrado, también admite ejecución
+manual desde GitHub Actions. Usa datos ficticios y servicios locales.
+
+- `validate` ejecuta los controles de tamaño, lint, tipos, compilación, cobertura,
+  PostgreSQL y dependencias. Lighthouse exige una mediana mínima de 95 en cada
+  categoría de la portada tras tres mediciones.
+- `browser` ejecuta Playwright en Chromium, Firefox y WebKit. Los informes y la
+  cobertura de cada motor se conservan como artefactos durante siete días.
+- `integration` levanta Supabase local y comprueba Auth, Storage y PostgreSQL con
+  el manejador de `vault-access` ejecutado en Node.
+- `INFINYX-ready` exige el éxito de los tres grupos. Para impedir merges con
+  fallos, selecciona este control como obligatorio en la protección de `main`.
+
+Cloudflare Pages publica la rama de producción por separado. Revisa los controles
+del pull request antes de integrar. El despliegue de Pages no aplica migraciones
+ni actualiza las funciones de Supabase.
 
 ## Preparación de un entorno conectado
 
@@ -105,8 +137,11 @@ No despliega el producto ni modifica la protección de ramas.
    orígenes exactos separados por comas. La función verifica la sesión en Auth y
    comprueba el segundo factor. Solo el servidor utiliza SUPABASE_SERVICE_ROLE_KEY.
 4. Copia .env.example a .env.local para desarrollo conectado. Usa VITE_SUPABASE_URL
-   y VITE_SUPABASE_ANON_KEY con la clave pública. Cualquier variable VITE_ es pública.
-5. Para Pages genera dist con `SITE_URL=https://tu-dominio.example pnpm build`.
+   y VITE_SUPABASE_ANON_KEY con la clave pública `sb_publishable_…` o anon.
+   Cualquier variable VITE_ es pública.
+5. En Pages usa la raíz del repositorio, el comando `pnpm build` y el directorio
+   de salida `dist`. Define `SITE_URL` con el origen HTTPS real para las URL
+   canónicas y el sitemap. Usa `NODE_VERSION=24.22.1` y `PNPM_VERSION=11.25.0`.
    Verifica rutas estáticas, encabezados de public/_headers, CSP, CORS,
    sitemap y redirecciones. La política del sitio compilado admite Supabase por HTTPS.
 6. Mantén VITE_ENABLE_KEY_ROTATION=0 hasta revisar criptografía y recuperación.
