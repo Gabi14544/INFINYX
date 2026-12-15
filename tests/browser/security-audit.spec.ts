@@ -58,7 +58,7 @@ for (const theme of ["dark", "light"]) {
         await expect(field).toBeFocused();
         await expect(field).toHaveAccessibleName(name);
         await expect(field).toHaveAttribute("type", "password");
-        await expect(field).toHaveJSProperty("required", true);
+        await expect(field).toHaveAttribute("required", "");
         await page.keyboard.press("Tab");
       }
       await expect(submit).toBeFocused();
