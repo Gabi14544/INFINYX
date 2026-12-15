@@ -1,5 +1,6 @@
-import { useEffect, useRef } from "react";
-import { type Library, edit } from "./model";
+import { useState } from "react";
+import Modal from "../../shared/components/Modal";
+import { type Library, type Save, edit } from "./model";
 import type { VaultDocument } from "../../shared/types";
 export default function Editor({
   doc,
@@ -9,30 +10,33 @@ export default function Editor({
 }: {
   doc: VaultDocument;
   library: Library;
-  save: (l: Library) => void;
+  save: Save;
   close: () => void;
 }) {
   const item = library.items[doc.id];
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const el = ref.current!;
-    el.showModal();
-    return () => el.close();
-  }, []);
+  const [error, warn] = useState("");
+  const [busy, wait] = useState(false);
+  async function submit(next: Library) {
+    if (busy) return;
+    wait(true);
+    const message = await save(next);
+    wait(false);
+    if (message) warn(message);
+    else close();
+  }
   return (
-    <dialog ref={ref} className="panel" aria-label="Organizar" onCancel={close}>
+    <Modal title="Organizar" close={close} busy={busy}>
       <form
         onSubmit={(e) => {
           e.preventDefault();
           const data = new FormData(e.currentTarget);
-          save(
+          void submit(
             edit(library, doc.id, {
               alias: String(data.get("alias")).trim(),
               tags: String(data.get("tags")),
               folder: String(data.get("folder")),
             }),
           );
-          close();
         }}
       >
         <h2>Organizar documento</h2>
@@ -55,22 +59,25 @@ export default function Editor({
           Etiquetas
           <input name="tags" maxLength={200} defaultValue={item?.tags} />
         </label>
+        {error && <div role="alert">{error}</div>}
         <div className="tools">
-          <button className="primary">Guardar</button>
+          <button disabled={busy} className="primary">
+            Guardar
+          </button>
           <button
+            disabled={busy}
             type="button"
             onClick={() => {
-              save(edit(library, doc.id, { trashed: item?.trashed ? 0 : Date.now() }));
-              close();
+              void submit(edit(library, doc.id, { trashed: item?.trashed ? 0 : Date.now() }));
             }}
           >
             {item?.trashed ? "Restaurar" : "Mover a papelera"}
           </button>
-          <button type="button" onClick={close}>
+          <button disabled={busy} type="button" onClick={close}>
             Cancelar
           </button>
         </div>
       </form>
-    </dialog>
+    </Modal>
   );
 }

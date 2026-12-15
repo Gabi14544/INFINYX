@@ -4,7 +4,17 @@ type Entry = { alias?: string; folder?: string; tags?: string; star?: boolean; t
 export type Library = { folders: string[]; items: Record<string, Entry> };
 export const empty: Library = { folders: [], items: {} };
 export const sections = ["Documentos", "Favoritos", "Recientes", "Papelera", "Resumen", "Actividad", "Seguridad", "Ajustes"];
-export const defaults = { section: "Documentos", folder: "", q: "", type: "", min: "", since: "", versions: "", order: "Fecha" };
+export const defaults = {
+  section: "Documentos",
+  folder: "",
+  q: "",
+  type: "",
+  min: "",
+  since: "",
+  versions: "",
+  order: "Fecha",
+  ascending: false,
+};
 export type Filters = typeof defaults;
 export function edit(lib: Library, id: string, patch: Entry): Library {
   return { ...lib, items: { ...lib.items, [id]: { ...lib.items[id], ...patch } } };
@@ -36,14 +46,12 @@ export function selectDocs(docs: VaultDocument[], lib: Library, f: Filters) {
       return [];
     return [{ ...doc, name }];
   });
-  result.sort((a, b) =>
-    f.order === "Nombre"
-      ? a.name.localeCompare(b.name)
-      : f.order === "Tamaño"
-        ? size(b) - size(a)
-        : b.updatedAt.localeCompare(a.updatedAt),
-  );
-  return f.section === "Recientes" ? result.slice(0, 20) : result;
+  const byDate = (a: VaultDocument, b: VaultDocument) => a.updatedAt.localeCompare(b.updatedAt);
+  const recent = f.section === "Recientes" ? result.sort(byDate).reverse().slice(0, 20) : result;
+  return recent.sort((a, b) => {
+    const diff = f.order === "Nombre" ? a.name.localeCompare(b.name) : f.order === "Tamaño" ? size(a) - size(b) : byDate(a, b);
+    return f.ascending ? diff : -diff;
+  });
 }
 function context(userId: string, versionNumber: number) {
   return { userId, documentId: "library-v3", versionNumber };
@@ -59,3 +67,4 @@ export async function openLibrary(value: string, key: CryptoKey, user: string, r
   const plain = await decryptBuffer(base64ToBuffer(data), key, iv, context(user, revision));
   return JSON.parse(new TextDecoder().decode(plain));
 }
+export type Save = (next: Library, optimistic?: boolean) => Promise<string>;

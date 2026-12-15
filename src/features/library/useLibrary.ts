@@ -1,61 +1,95 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { supabase } from "../../shared/lib/supabase";
 import { activeVault } from "../vault/stores/vaultSession";
 import { type Library, empty, sealLibrary, openLibrary } from "./model";
+
+const schema = "Falta actualizar la biblioteca en Supabase. Revisa la migración 20261110100000_library y las posteriores.";
+const conflict = "La biblioteca cambió en otra pestaña. Sincroniza antes de editar.";
+const offline = "No se pudo guardar. Comprueba la conexión y vuelve a intentarlo.";
+
 export function useLibrary() {
   const [library, setLibrary] = useState(empty);
   const [warning, warn] = useState("");
-  const [saving, setSaving] = useState(false);
+  const [phase, setPhase] = useState<"loading" | "ready" | "saving" | "blocked">("loading");
   const revision = useRef<number | null>(null);
+  const epoch = useRef(0);
   const pending = useRef(false);
-  useEffect(() => {
-    let current = true;
-    const { user, vaultKey, check } = activeVault();
-    async function load() {
-      const { data, error } = await supabase.from("profiles").select("*").eq("id", user.id).single();
-      if (error || !data) throw Error();
-      const lib = data.library ? await openLibrary(data.library, vaultKey, user.id, data.library_revision) : empty;
+
+  const load = useCallback(async () => {
+    if (pending.current) return;
+    const token = ++epoch.current;
+    revision.current = null;
+    let reason = "No se pudo leer la organización. Revisa la conexión y sincroniza la biblioteca.";
+    try {
+      const { user, vaultKey, check } = activeVault();
+      const { data, error } = await supabase.from("profiles").select("library,library_revision").eq("id", user.id).single();
+      const missing = data && (!Number.isInteger(data.library_revision) || !("library" in data));
+      if (missing || error?.code === "42703" || error?.code === "PGRST204") reason = schema;
+      if (error || !data || missing) throw Error();
+      const rev = data.library_revision;
+      reason = "No se pudo verificar la biblioteca cifrada. Se han bloqueado los cambios para proteger tus datos.";
+      if (!data.library && rev !== 0) throw Error();
+      const lib = data.library ? await openLibrary(data.library, vaultKey, user.id, rev) : empty;
       check();
-      if (current) {
-        revision.current = data.library_revision ?? null;
-        setLibrary(lib);
-      }
+      if (token !== epoch.current) return;
+      revision.current = rev;
+      setLibrary(lib);
+      setPhase("ready");
+    } catch {
+      if (token !== epoch.current) return;
+      warn(reason);
+      setPhase("blocked");
     }
-    void load().catch(() => {
-      if (current) warn("No se pudo leer la organización. Recarga antes de editar.");
+  }, []);
+  useEffect(() => {
+    const generation = epoch;
+    const token = generation.current;
+    queueMicrotask(() => {
+      if (generation.current === token) void load();
     });
     return () => {
-      current = false;
+      generation.current++;
     };
-  }, []);
-  async function save(next: Library) {
-    if (pending.current) {
-      warn("Hay un cambio pendiente. Espera a que se guarde antes de editar.");
-      return;
-    }
-    const rev = revision.current;
-    if (rev === null) {
-      warn("La organización requiere un perfil sincronizado con la migración v3.");
-      return;
-    }
-    pending.current = true;
-    setSaving(true);
+  }, [load]);
+  function reload() {
+    if (pending.current) return;
+    setPhase("loading");
     warn("");
+    void load();
+  }
+
+  async function save(next: Library, optimistic = false) {
+    const rev = revision.current;
+    if (rev === null || pending.current) return "Espera a que se sincronice la biblioteca.";
+    const token = epoch.current;
+    pending.current = true;
+    setPhase("saving");
+    warn("");
+    if (optimistic) setLibrary(next);
+    let reason = offline;
     try {
       const { user, vaultKey, check } = activeVault();
       const value = await sealLibrary(next, vaultKey, user.id, rev + 1);
       check();
-      const { data, error } = await supabase.rpc("save_library", { expected: rev, payload: value });
+      const { data, error, status } = await supabase.rpc("save_library", { expected: rev, payload: value });
       check();
+      if (token !== epoch.current) return offline;
+      if (error?.code === "PGRST202" || error?.code === "42883") reason = schema;
+      else if (status === 409 || error?.message.includes("Revision conflict") || (!error && data !== rev + 1)) reason = conflict;
       if (error || data !== rev + 1) throw Error();
       revision.current = data;
       setLibrary(next);
+      return "";
     } catch {
-      warn("No se guardaron los cambios. Vuelve a abrir la bóveda para sincronizar.");
+      if (token !== epoch.current) return offline;
+      if (reason !== offline) revision.current = null;
+      if (optimistic) setLibrary(library);
+      warn(reason);
+      return reason;
     } finally {
       pending.current = false;
-      setSaving(false);
+      if (token === epoch.current) setPhase(revision.current === null ? "blocked" : "ready");
     }
   }
-  return { library, save, warning, saving };
+  return { library, save, warning, reload, saving: phase === "saving", phase };
 }

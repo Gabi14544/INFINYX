@@ -1,4 +1,6 @@
-import { useState } from "react";
+import Activity, { pageSize, type FetchEvents } from "../activity/Activity";
+import { filterLocal, type Entry } from "../activity/model";
+import { useState, useCallback } from "react";
 import Workspace from "../library/Workspace";
 import type { VaultDocument } from "../../shared/types";
 import { type Library, empty } from "../library/model";
@@ -24,7 +26,17 @@ const start = {
 export default function Demo() {
   const [lib, save] = useState<Library>(start);
   const [docs, update] = useState(() => names.map(sample));
-  const [events, log] = useState<string[]>([]);
+  const [events, log] = useState<Entry[]>(() =>
+    ["UPLOAD", "DOWNLOAD_AUTHORIZED", "DELETE", "UPLOAD"].map((action, i) => ({
+      id: String(i),
+      action,
+      created_at: new Date(Date.now() - i * 36000000).toISOString(),
+    })),
+  );
+  const load = useCallback<FetchEvents>(
+    async (filters, offset) => filterLocal(events, filters).slice(offset, offset + pageSize + 1),
+    [events],
+  );
   const [failure, fail] = useState(false);
   const [busy, wait] = useState(false);
   function add() {
@@ -33,16 +45,17 @@ export default function Demo() {
       wait(false);
       if (failure) return;
       update([...docs, sample("Proyecto " + (docs.length + 1) + ".pdf", docs.length)]);
-      log((prev) => ["Documento de ejemplo añadido", ...prev]);
+      log((prev) => [{ id: crypto.randomUUID(), action: "UPLOAD", created_at: new Date().toISOString() }, ...prev]);
     }, 450);
   }
   return (
     <Workspace
       docs={docs}
       library={lib}
-      save={(v) => {
+      save={async (v) => {
         save(v);
-        log(["Organización actualizada", ...events]);
+
+        return "";
       }}
       toolbar={
         <>
@@ -67,7 +80,10 @@ export default function Demo() {
       }
       extra={(s) =>
         s === "Actividad" ? (
-          <div className="panel">{events.length ? events.map((e, i) => <p key={i}>{e}</p>) : "Sin cambios todavía"}</div>
+          <>
+            <p>Eventos simulados · Demo local</p>
+            <Activity load={load} />
+          </>
         ) : ["Ajustes", "Seguridad"].includes(s) ? (
           <div className="panel">
             Las preferencias de seguridad requieren una cuenta. <a href="/seguridad">Ver guía →</a>

@@ -33,6 +33,8 @@ export async function localStack() {
   };
   Object.assign(process.env, { VITE_SUPABASE_URL: origin, VITE_SUPABASE_ANON_KEY: anonKey, VITE_ENABLE_KEY_ROTATION: "1" });
   const server = await createServer({
+    // Keep local Supabase and the instrumented browser suite from invalidating each other.
+    cacheDir: "node_modules/.vite-supabase",
     plugins: [gateway],
     server: {
       host: "127.0.0.1",

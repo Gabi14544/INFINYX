@@ -59,7 +59,7 @@ export async function vaultFixture(page: Page, initiallyConfigured = false) {
     if (path === "/auth/v1/user") return reply(user);
     if (path === "/rest/v1/rpc/vault_usage") return reply(1024);
     if (path === "/rest/v1/rpc/vault_sessions") return reply([{ started: "2026-08-24T01:00:00Z" }]);
-    if (path === "/rest/v1/audit_logs") return reply([{ action: "UPLOAD", created_at: "2026-08-24T01:00:00Z" }]);
+    if (path === "/rest/v1/audit_logs") return reply([{ id: "event", action: "UPLOAD", created_at: "2026-08-24T01:00:00Z" }]);
     if (path === "/rest/v1/rpc/save_library") {
       const body = request.postDataJSON();
       if (body.expected !== state.library_revision) return reply({}, 409);

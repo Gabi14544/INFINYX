@@ -44,7 +44,8 @@ try {
       : {}),
     args: ["--no-sandbox", "--disable-dev-shm-usage"],
   });
-  page = await browser.newPage();
+  const context = await browser.newContext();
+  page = await context.newPage();
   const localHandler = await localGateway({
     url,
     anon: process.env.VITE_SUPABASE_ANON_KEY,

@@ -27,9 +27,33 @@ export async function accountChecks(page, admin, email, master) {
     await container.getByRole("button", { name: "Confirmar cambio" }).click();
     return key;
   }
-  page.once("dialog", (d) => d.accept(marker));
   await page.getByText("＋ Nueva carpeta").click();
+  await page.getByLabel("Nombre de la carpeta").fill(marker);
+  await page.getByRole("button", { name: "Crear carpeta" }).click();
   await expect(page.getByRole("button", { name: marker })).toBeVisible();
+  const peer = await page.context().newPage();
+  try {
+    await peer.goto(page.url());
+    await peer.getByLabel("Email corporativo").fill(email);
+    await peer.getByLabel("Contraseña maestra", { exact: true }).fill(master);
+    await peer.getByRole("button", { name: "Desbloquear bóveda" }).click();
+    await expect(peer.getByRole("button", { name: marker })).toBeVisible();
+    await page.getByText("＋ Nueva carpeta").click();
+    await page.getByLabel("Nombre de la carpeta").fill("Segunda carpeta");
+    await page.getByRole("button", { name: "Crear carpeta" }).click();
+    await expect(page.getByRole("button", { name: "Segunda carpeta" })).toBeVisible();
+    await peer.getByText("＋ Nueva carpeta").click();
+    await peer.getByLabel("Nombre de la carpeta").fill("Cambio obsoleto");
+    await peer.getByRole("button", { name: "Crear carpeta" }).click();
+    await expect(peer.getByRole("dialog").getByRole("alert")).toContainText("otra pestaña");
+    await peer.getByText("Cancelar").click();
+    await peer.getByText("Sincronizar biblioteca").click();
+    await expect(peer.getByRole("button", { name: "Segunda carpeta" })).toBeVisible();
+    await expect(peer.getByRole("button", { name: "Cambio obsoleto" })).toHaveCount(0);
+    console.log("PASS: Dos pestañas conservan la edición confirmada al sincronizar");
+  } finally {
+    await peer.close();
+  }
   const security = page.getByRole("button", { name: "Seguridad" });
   await security.click();
   await expect(page.getByText(/ocupados/)).toBeVisible();
@@ -59,6 +83,6 @@ export async function accountChecks(page, admin, email, master) {
   await page.getByRole("button", { name: "Verificar", exact: true }).click();
   await expect(page.getByText("Segundo factor verificado.")).toBeVisible();
   await page.getByRole("button", { name: "Actividad" }).click();
-  await expect(page.getByText(/DOWNLOAD_AUTHORIZED/).first()).toBeVisible();
+  await expect(page.getByText("Descarga autorizada").first()).toBeVisible();
   console.log("PASS: Alta TOTP y lectura de actividad tras el segundo factor");
 }

@@ -1,6 +1,5 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import "./index.css";
 import { readPublicConfig } from "./shared/lib/config";
 import { useThemeStore } from "./shared/stores/useThemeStore";
 

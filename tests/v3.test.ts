@@ -62,7 +62,7 @@ it("moves, renames, searches and restores without changing the version identity"
   expect(() => changeFolder(lib, "", " ")).toThrow();
   expect(selectDocs(docs, moved, { ...defaults, section: "Recientes" })).toHaveLength(20);
   expect(selectDocs(docs, moved, { ...defaults, section: "Favoritos", folder: "Invoices", q: "green" })[0]?.name).toBe("A");
-  expect(selectDocs(docs, moved, { ...defaults, order: "Nombre" })[0]?.name).toBe("A");
+  expect(selectDocs(docs, moved, { ...defaults, order: "Nombre", ascending: true })[0]?.name).toBe("A");
   expect(selectDocs(docs, moved, { ...defaults, versions: "multi" })).toHaveLength(1);
   expect(selectDocs(docs, moved, { ...defaults, versions: "one", order: "Tamaño" })).toHaveLength(22);
   for (const patch of [{ type: "pdf" }, { since: "2026-09-01" }, { folder: "Work" }, { min: "50" }, { q: "blue" }])

@@ -1,0 +1,79 @@
+:root {
+  --control: 44px;
+  --round: 10px;
+  --card: 16px;
+  --unit: 8px;
+  --gold: #946000;
+  --green: #087457;
+  --red: #b32643;
+}
+:root.dark {
+  --gold: #ffc958;
+  --green: #50dfb6;
+  --red: #ff94a3;
+}
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+body dialog {
+  margin: auto;
+  color: var(--text);
+  background: var(--surface);
+  border-radius: var(--card);
+}
+body dialog.panel {
+  width: min(92vw, 460px);
+  padding: 26px;
+}
+body .folder-box h2 {
+  margin: 0 0 24px;
+}
+.folder-box form .tools {
+  color: var(--soft);
+  font-size: 0.8rem;
+}
+.folder-box span {
+  margin-left: auto;
+}
+.folder-box form .tools:last-child {
+  justify-content: flex-end;
+  margin-top: 10px;
+}
+.fav-count {
+  margin-left: auto;
+  font:
+    500 0.78rem Jet,
+    monospace;
+}
+.shell button.favorite[aria-pressed="true"] {
+  color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 11%, var(--surface));
+}
+.favorite[aria-pressed="true"] svg {
+  animation: favorite-in 0.22s ease-out;
+}
+@keyframes favorite-in {
+  50% {
+    transform: scale(1.22);
+  }
+}
+.save-toast {
+  position: fixed;
+  z-index: 20;
+  inset: auto 20px 20px auto;
+  background: var(--surface);
+  border: 1px solid var(--green);
+  border-radius: var(--round);
+  padding: 12px 18px;
+  color: var(--green);
+  box-shadow: 0 10px 40px #0002;
+  font-size: 0.9rem;
+  pointer-events: none;
+}
+.catalog th {
+  white-space: nowrap;
+}
+.catalog td button {
+  min-height: 36px;
+  min-width: 36px;
+}

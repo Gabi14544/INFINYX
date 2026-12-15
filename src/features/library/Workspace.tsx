@@ -1,17 +1,22 @@
 import FilterBar from "./FilterBar";
 import { useState, useEffect, useRef, type ReactNode } from "react";
-import { Star, Folder, Clock, Trash2, Shield, Settings, Files, Activity, ChartPie, PanelLeft } from "lucide-react";
+import { Folder, PanelLeft } from "lucide-react";
 import ThemeToggle from "../../shared/components/ThemeToggle";
 import type { VaultDocument } from "../../shared/types";
 import { formatSize } from "../vault/utils/formatters";
-import { type Library, changeFolder, defaults, edit, sections, selectDocs, size } from "./model";
+import { type Library, type Save, defaults, selectDocs, size } from "./model";
+import FolderModal from "./FolderModal";
+import LibraryTools from "./LibraryTools";
 import Editor from "./Editor";
-const icons = [Files, Star, Clock, Trash2, ChartPie, Activity, Shield, Settings];
+import { useSaveNotice } from "./useSaveNotice";
+import Sidebar from "./Sidebar";
 interface Props {
   docs: VaultDocument[];
   selectPage?: (ids: string[]) => void;
   library: Library;
-  save: (next: Library) => void;
+  save: Save;
+  disabled?: boolean;
+  footer?: ReactNode;
   toolbar: ReactNode;
   actions: ReactNode;
   notice?: ReactNode;
@@ -19,7 +24,20 @@ interface Props {
   extra?: (section: string) => ReactNode;
   row: (doc: VaultDocument, tools: ReactNode) => ReactNode;
 }
-export default function Workspace({ selectPage, docs, library, save, toolbar, actions, notice, loading, extra, row }: Props) {
+export default function Workspace({
+  disabled = false,
+  footer,
+  selectPage,
+  docs,
+  library,
+  save: persist,
+  toolbar,
+  actions,
+  notice,
+  loading,
+  extra,
+  row,
+}: Props) {
   const [filters, filter] = useState(defaults);
   const [page, go] = useState(0);
   const [collapsed, collapse] = useState(false);
@@ -29,7 +47,9 @@ export default function Workspace({ selectPage, docs, library, save, toolbar, ac
   }
   const [grid, toggle] = useState(false);
   const [editing, choose] = useState<VaultDocument>();
-  const [issue, report] = useState("");
+  const [rename, setRename] = useState<string>();
+  const {save,toast} = useSaveNotice(persist);
+  const favorites = docs.filter((d) => library.items[d.id]?.star && !library.items[d.id]?.trashed).length;
   const search = useRef<HTMLInputElement>(null);
   const { folder, section } = filters;
   const visible = selectDocs(docs, library, filters);
@@ -39,7 +59,6 @@ export default function Workspace({ selectPage, docs, library, save, toolbar, ac
   const bytes = docs.reduce((n, d) => n + size(d), 0);
   function navigate(section: string, folder = "") {
     set({ ...defaults, section, folder });
-    report("");
   }
   useEffect(() => {
     function focus(e: KeyboardEvent) {
@@ -51,16 +70,6 @@ export default function Workspace({ selectPage, docs, library, save, toolbar, ac
     window.addEventListener("keydown", focus);
     return () => window.removeEventListener("keydown", focus);
   }, []);
-  function rename(old = "") {
-    const name = prompt(old ? "Renombrar carpeta" : "Nueva carpeta", old);
-    if (name === null) return;
-    try {
-      save(changeFolder(library, old, name));
-      navigate("Documentos");
-    } catch (e) {
-      if (e instanceof Error) report(e.message);
-    }
-  }
   return (
     <div className={collapsed ? "shell folded" : "shell"}>
       <header className="bar">
@@ -73,35 +82,40 @@ export default function Workspace({ selectPage, docs, library, save, toolbar, ac
         <ThemeToggle />
         {toolbar}
       </header>
-      <aside className="rail" hidden={collapsed}>
-        <small>BIBLIOTECA</small>
-        {sections.map((s, i) => {
-          const Icon = icons[i]!;
-          return (
-            <button key={s} aria-pressed={section === s && !folder} onClick={() => navigate(s)}>
-              <Icon size={17} />
-              {s}
-            </button>
-          );
-        })}
-        <small>CARPETAS</small>
-        {library.folders.map((x) => (
-          <button key={x} aria-pressed={folder === x} onClick={() => navigate("Documentos", x)}>
-            <Folder size={17} />
-            {x}
-          </button>
-        ))}
-        <button onClick={() => rename()}>＋ Nueva carpeta</button>
-      </aside>
+      <Sidebar
+        {...{ collapsed, favorites, folder, section, navigate, disabled }}
+        folders={library.folders}
+        create={() => setRename("")}
+      />
       <main className="desk">
         <small>BÓVEDA / {section.toUpperCase()}</small>
         <div className="tools">
           <h1>{folder || (section === "Documentos" ? "Documentos protegidos" : section)}</h1>
-          {folder && <button onClick={() => rename(folder)}>Renombrar carpeta</button>}
-          {actions}
+          {folder && (
+            <button disabled={disabled} onClick={() => setRename(folder)}>
+              Renombrar carpeta
+            </button>
+          )}
+          {section !== "Actividad" && actions}
         </div>
-        {notice}
-        {issue && <p role="alert">{issue}</p>}
+        {section !== "Actividad" && notice}
+        {toast && (
+          <div className="save-toast" role="status">
+            {toast}
+          </div>
+        )}
+        {rename !== undefined && (
+          <FolderModal
+            library={library}
+            old={rename}
+            save={save}
+            close={() => setRename(undefined)}
+            done={(name) => {
+              setRename(undefined);
+              navigate("Documentos", rename ? name : "");
+            }}
+          />
+        )}
         {section === "Resumen" ? (
           <div className="steps">
             {[
@@ -118,7 +132,7 @@ export default function Workspace({ selectPage, docs, library, save, toolbar, ac
         ) : (
           (extra?.(section) ?? (
             <>
-              <FilterBar {...{ filters, set, search, grid, toggle }} clear={() => navigate(section, folder)} />
+              <FilterBar count={visible.length} {...{ filters, set, search, grid, toggle }} clear={() => navigate(section, folder)} />
               {section === "Papelera" && <p>Los documentos se conservan hasta su eliminación definitiva. Siguen ocupando espacio.</p>}
               {loading ? (
                 <p className="skeleton" role="status">
@@ -159,24 +173,9 @@ export default function Workspace({ selectPage, docs, library, save, toolbar, ac
                       </tr>
                     </thead>
                     <tbody>
-                      {rows.map((d) => {
-                        const item = library.items[d.id];
-                        return row(
-                          d,
-                          <>
-                            <button
-                              aria-label={"Favorito " + d.name}
-                              aria-pressed={!!item?.star}
-                              onClick={() => save(edit(library, d.id, { star: !item?.star }))}
-                            >
-                              <Star size={17} fill={item?.star ? "currentColor" : "none"} />
-                            </button>
-                            <button aria-label={"Organizar " + d.name} onClick={() => choose(d)}>
-                              •••
-                            </button>
-                          </>,
-                        );
-                      })}
+                      {rows.map((d) =>
+                        row(d, <LibraryTools doc={d} library={library} disabled={disabled} save={save} open={() => choose(d)} />),
+                      )}
                     </tbody>
                   </table>
                 </div>
@@ -185,6 +184,7 @@ export default function Workspace({ selectPage, docs, library, save, toolbar, ac
           ))
         )}
         {editing && <Editor doc={editing} library={library} save={save} close={() => choose(undefined)} />}
+        {section !== "Actividad" && footer}
       </main>
     </div>
   );

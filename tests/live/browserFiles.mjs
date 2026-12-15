@@ -83,6 +83,19 @@ export async function testFiles({ page, id, admin, temporaryFolder }) {
   console.log("PASS: Rutas de carpeta cifradas en el backend real");
   assert.equal(rows.data.length, 1);
   assert.equal(versions.data.length, 1);
+  const star = page.getByLabel("Favorito ClientFolder");
+  await star.click();
+  await expect(star).toBeEnabled();
+  await page.getByRole("button", { name: "Favoritos" }).click();
+  await expect(star).toHaveAttribute("aria-pressed", "true");
+  const profile = await admin.from("profiles").select("library,library_revision").eq("id", id).single();
+  assert(profile.data.library_revision > 0 && !profile.data.library.includes("ClientFolder"));
+  await star.click();
+  await expect(page.locator("tbody tr")).toHaveCount(0);
+  await page.getByRole("button", { name: "Documentos", exact: true }).click();
+  await expect(star).toBeEnabled();
+  await expect(star).toHaveAttribute("aria-pressed", "false");
+  console.log("PASS: Favorito guardado y retirado en biblioteca cifrada");
   const folderDownload = page.waitForEvent("download");
   await page
     .getByRole("button", {

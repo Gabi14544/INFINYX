@@ -87,7 +87,7 @@ function render(html: string, key: string) {
         .join("")}<a class="primary" href="/demo">Explorar demo →</a></article>`
     : home;
   return html
-    .replace(/<script type="module" crossorigin src="\/assets\/[^"]+"><\/script>/, '<script defer src="/theme.js"></script>')
+    .replace(/<script type="module" crossorigin src="\/assets\/[^"]+"><\/script>/, "")
     .replace(
       /<title>.*?<\/title>/,
       `<title>${title} · INFINYX</title><meta name="description" content="${desc}">${key === "404" ? '<meta name="robots" content="noindex">' : ""}

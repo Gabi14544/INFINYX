@@ -1,3 +1,4 @@
+import Modal from "../../../shared/components/Modal";
 import { AlertTriangle, Eye, EyeOff, KeyRound, Loader2, ShieldCheck, X } from "lucide-react";
 
 import { useDownloadAuthModal, MIN_PASSWORD_LENGTH, type DownloadAuthModalProps } from "./useDownloadAuthModal";
@@ -22,15 +23,7 @@ export default function DownloadAuthModal(props: DownloadAuthModalProps) {
     error,
   } = vm;
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={title}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs dark:bg-black/80"
-      onClick={() => {
-        if (!busy) close();
-      }}
-    >
+    <Modal dismissBackdrop title={title} close={close} busy={busy} className="auth-overlay">
       <div
         className="flex max-h-[90vh] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl ring-1 ring-sky-500/10 transition-colors dark:border-[#1E293B] dark:bg-[#0D111A] dark:text-[#F8FAFC] dark:shadow-black/80 dark:ring-[#38BDF8]/15"
         onClick={(e) => e.stopPropagation()}
@@ -191,6 +184,6 @@ export default function DownloadAuthModal(props: DownloadAuthModalProps) {
           )}
         </div>
       </div>
-    </div>
+    </Modal>
   );
 }

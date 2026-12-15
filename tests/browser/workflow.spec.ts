@@ -56,8 +56,9 @@ test("two versions, history, encrypted export and offline ZIP recovery", async (
 });
 test("folders, favorites, navigation, keyboard and filters", async ({ page }) => {
   await page.goto("/demo");
-  page.once("dialog", (d) => d.accept("Archivo"));
   await page.getByText(/Nueva carpeta/).click();
+  await page.getByLabel("Nombre de la carpeta").fill("Archivo");
+  await page.getByRole("button", { name: "Crear carpeta" }).click();
   await page.getByLabel("Organizar Atlas del océano.jpg").click();
   await page.getByRole("combobox", { name: "Carpeta", exact: true }).selectOption("Archivo");
   await page.getByRole("button", { name: "Guardar" }).click();

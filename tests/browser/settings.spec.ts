@@ -25,7 +25,7 @@ test("activity, sessions, second password rotation and settings", async ({ page 
   const state = await vaultFixture(page, true);
   await login(page);
   await page.getByRole("button", { name: "Actividad" }).click();
-  await expect(page.getByText(/UPLOAD/)).toBeVisible();
+  await expect(page.getByText("Documento protegido")).toBeVisible();
   await page.getByRole("button", { name: "Seguridad" }).click();
   await expect(page.getByText(/1.0 KB ocupados/)).toBeVisible();
   await page.getByText("Sesiones registradas (1)").click();

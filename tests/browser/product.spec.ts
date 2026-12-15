@@ -2,7 +2,16 @@ import { test, expect } from "./test";
 import AxeBuilder from "@axe-core/playwright";
 import { login, vaultFixture } from "./vault-fixture";
 test("public pages and SEO", async ({ page }) => {
-  for (const path of ["/", "/funciones", "/seguridad", "/como-funciona", "/ayuda", "/preguntas-frecuentes", "/terminos", "/privacidad"]) {
+  for (const path of [
+    "/",
+    "/funciones",
+    "/seguridad",
+    "/como-funciona",
+    "/ayuda",
+    "/preguntas-frecuentes",
+    "/terminos",
+    "/privacidad",
+  ]) {
     await page.goto(path);
     await expect(page.locator("h1")).toHaveCount(1);
     await expect(page.locator("link[rel=canonical]")).toHaveAttribute("href", new RegExp(path + "$"));
@@ -29,7 +38,7 @@ test("demo is isolated and resets changes", async ({ page }) => {
   await page.getByText("＋ Añadir ejemplo").click();
   await expect(page.locator("tbody tr")).toHaveCount(5);
   await page.getByRole("button", { name: "Actividad" }).click();
-  await expect(page.getByText("Documento de ejemplo añadido")).toBeVisible();
+  await expect(page.getByText("5 eventos cargados")).toBeVisible();
   await page.getByText("Restablecer").click();
   await page.getByLabel("Organizar Atlas del océano.jpg").click();
   await page.getByText("Mover a papelera").click();

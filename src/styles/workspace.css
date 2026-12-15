@@ -80,21 +80,6 @@ dialog::backdrop {
   background: #030913aa;
   backdrop-filter: blur(6px);
 }
-.filters input[type="search"] {
-  flex: 1;
-  min-width: min(100%, 230px);
-  background: transparent;
-  border: 0;
-}
-.filters details[open] {
-  flex-basis: 100%;
-}
-.filters details[open] .tools {
-  margin-top: 10px;
-}
-.filters input::placeholder {
-  color: var(--soft);
-}
 .panel select {
   font-family: Inter, sans-serif;
 }

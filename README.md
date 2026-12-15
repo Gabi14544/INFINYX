@@ -1,4 +1,4 @@
-# INFINYX · 3.0.0-rc.1
+# INFINYX · 3.0.0-rc.2
 
 Bóveda personal con cifrado en el navegador. React 19, TypeScript, Vite, Zustand,
 Web Crypto, Supabase Auth, PostgreSQL, Storage y la función `vault-access`.
@@ -41,6 +41,26 @@ Para una instancia local antigua, revisa las migraciones pendientes y aplica
 La confirmación del alta depende de la configuración local de Auth.
 La recuperación experimental se habilita en este modo. No uses credenciales reales.
 Detén Vite con Ctrl+C y finaliza la pila local con `pnpm exec supabase stop`.
+
+## Si faltan las carpetas o los favoritos
+
+1. Comprueba a qué proyecto apunta el cliente. El puerto 5173 con un archivo
+   .env.local puede usar otra base que el puerto 5182 de dev:local.
+2. En el editor SQL de la instancia de ensayo, ejecuta la consulta de solo lectura
+   de [diagnóstico](supabase/diagnostics/library.sql). Deberías ver cinco valores
+   verdaderos. La consulta comprueba el esquema y permisos básicos.
+3. Si faltan componentes, revisa el historial de migraciones con el administrador.
+   En una base v2 las tres últimas son 20261110100000_library,
+   20261111000000_second_factor y 20261112000000_operations. Haz una copia antes
+   de aplicar, en orden, solo las pendientes. Evita reinicializar la base.
+4. Pulsa **Sincronizar biblioteca**. Si hubo un conflicto, cierra primero el
+   formulario y repite la edición sobre los datos sincronizados. Si todo el
+   diagnóstico es correcto pero falla la lectura, comprueba la sesión y TOTP.
+5. Crea una carpeta, marca un documento como favorito y vuelve a entrar.
+   Las marcas se conservan en el perfil cifrado. En /demo se pierden al recargar.
+
+Las tarjetas de Actividad cuentan los eventos cargados con los filtros actuales.
+Una descarga autorizada confirma el permiso, no la finalización de la transferencia.
 
 ## Validación
 

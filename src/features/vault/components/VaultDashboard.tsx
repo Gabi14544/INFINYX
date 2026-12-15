@@ -1,3 +1,4 @@
+import ServerActivity from "../../activity/ServerActivity";
 import { ShieldCheck } from "lucide-react";
 import { useAuthStore } from "../../auth/stores/useAuthStore";
 import BulkDeleteModal from "./BulkDeleteModal";
@@ -39,7 +40,7 @@ export default function VaultDashboard() {
     handleToggleSelect,
     docsForBulkDelete,
   } = useTransfers();
-  const { library, save, warning, saving } = useLibrary();
+  const { library, save, warning, saving, phase, reload } = useLibrary();
   const blocked = passwordStatus === "loading" || passwordStatus === "error";
   function remove(mode: "all" | "selected") {
     if (passwordStatus === "missing") requestSetup();
@@ -51,6 +52,16 @@ export default function VaultDashboard() {
         docs={documents}
         library={library}
         save={save}
+        disabled={phase !== "ready"}
+        footer={
+          documents.length > 0 && (
+            <footer className="danger">
+              <button disabled={blocked || isLoading} onClick={() => remove("all")}>
+                Borrar todo
+              </button>
+            </footer>
+          )
+        }
         loading={isLoading && !documents.length}
         selectPage={(ids) =>
           setSelectedIds((prev) => prev.filter((id) => !ids.includes(id)).concat(ids.every((id) => prev.includes(id)) ? [] : ids))
@@ -107,16 +118,20 @@ export default function VaultDashboard() {
                 </>
               )}
               {setupNotice && <p>{setupNotice}</p>}
+              {phase === "loading" && <span>Sincronizando biblioteca…</span>}
               {warning && <p role="alert">{warning}</p>}
+              {phase === "blocked" && <button onClick={() => void reload()}>Sincronizar biblioteca</button>}
             </section>
             {error && !uploadOpen && <p role="alert">{error}</p>}
           </>
         }
         extra={(s) =>
-          ["Seguridad", "Actividad", "Ajustes"].includes(s) ? (
+          s === "Actividad" ? (
+            <ServerActivity />
+          ) : ["Seguridad", "Ajustes"].includes(s) ? (
             <>
               <Settings key={s} section={s} />
-              {s === "Ajustes" && <Backup library={library} />}
+              {s === "Ajustes" && phase === "ready" && <Backup library={library} />}
             </>
           ) : null
         }
@@ -136,13 +151,7 @@ export default function VaultDashboard() {
           />
         )}
       />
-      {documents.length > 0 && (
-        <footer className="danger">
-          <button disabled={blocked || isLoading} onClick={() => remove("all")}>
-            Borrar todo
-          </button>
-        </footer>
-      )}
+
       {/* Modales */}
       <FileUploadModal open={uploadOpen} onClose={() => setUploadOpen(false)} />
       <DownloadAuthModal

@@ -1,0 +1,167 @@
+.activity {
+  container-type: inline-size;
+}
+.metrics,
+.metrics > div,
+.ledger li {
+  display: grid;
+  gap: 16px;
+}
+.metrics {
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: 12px;
+}
+.metrics > div {
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 4px 18px;
+  padding: 22px;
+  border: 1px solid var(--edge);
+  background: var(--surface);
+  border-radius: var(--card);
+  color: var(--soft);
+  font-size: 0.9rem;
+}
+.metrics strong {
+  font:
+    600 2rem/1 Space,
+    sans-serif;
+  color: var(--text);
+}
+.stamp {
+  display: grid;
+  place-items: center;
+  grid-row: span 2;
+  background: color-mix(in srgb, currentColor 10%, var(--surface));
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+}
+.stamp.green {
+  color: var(--green);
+}
+.stamp.red {
+  color: var(--red);
+}
+.stamp.aqua {
+  color: var(--aqua);
+}
+body .ledger {
+  padding: clamp(16px, 3vw, 32px);
+}
+.ledger header,
+.ledger button,
+.event-filters {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.ledger header {
+  justify-content: space-between;
+}
+.ledger header span,
+.ledger li div span {
+  color: var(--soft);
+  font-size: 0.84rem;
+  display: block;
+  margin-top: 4px;
+}
+.ledger header h2 {
+  margin: 0 0 8px;
+}
+.event-filters {
+  padding: 20px 0;
+  border-bottom: 1px solid var(--edge);
+}
+.ledger :is(button, input, select) {
+  height: var(--control);
+}
+.ledger h3 {
+  font:
+    500 0.78rem Jet,
+    monospace;
+  letter-spacing: 0.07em;
+  color: var(--soft);
+  text-transform: uppercase;
+  margin: 28px 0 8px;
+}
+.ledger li {
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  position: relative;
+  padding: 14px 0;
+}
+.ledger li .stamp {
+  grid-row: 1;
+  height: 36px;
+  width: 36px;
+  border-radius: 50%;
+}
+.ledger li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 18px;
+  top: calc(50% + 18px);
+  height: calc(100% - 36px);
+  background: var(--edge);
+  width: 1px;
+}
+.ledger time {
+  font:
+    0.82rem Jet,
+    monospace;
+  color: var(--soft);
+}
+.ledger .skeleton,
+.ledger [role="alert"] {
+  margin-top: 18px;
+}
+@container (width < 710px) {
+  .metrics {
+    gap: 8px;
+  }
+  .metrics > div {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    font-size: 0.78rem;
+    text-align: center;
+    padding: 12px 4px;
+    gap: 9px;
+  }
+  .metrics strong {
+    font-size: 1.6rem;
+  }
+  .metrics .stamp {
+    height: 36px;
+    width: 36px;
+  }
+}
+@container (width < 500px) {
+  .metrics > div {
+    display: flex;
+    text-align: left;
+    gap: 12px;
+    padding: 10px 14px;
+    font-size: 0.9rem;
+  }
+  .metrics strong {
+    margin-left: auto;
+  }
+  .metrics {
+    grid-template-columns: 1fr;
+  }
+  .ledger li {
+    grid-template-columns: auto 1fr;
+    gap: 6px 12px;
+  }
+  .ledger li .stamp {
+    grid-row: span 2;
+  }
+  .ledger time {
+    grid-column: 2;
+  }
+  .event-filters > * {
+    width: 100%;
+  }
+}

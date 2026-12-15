@@ -1,28 +1,15 @@
 import Usage from "./Usage";
 import ChangeKeys from "./ChangeKeys";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { supabase } from "../../shared/lib/supabase";
 import { useAuthStore } from "../auth/stores/useAuthStore";
 import { useDownloadAuthStore } from "../vault/stores/useDownloadAuthStore";
 export default function Settings({ section }: { section: string }) {
-  const [events, setEvents] = useState<{ action: string; created_at: string }[]>([]);
   const [message, notify] = useState("");
   const [setup, enroll] = useState<{ secret: string; id: string }>();
   const [busy, wait] = useState(false);
   const user = useAuthStore((s) => s.user);
   const verified = user?.factors?.filter((f) => f.status === "verified" && f.factor_type === "totp") ?? [];
-  useEffect(() => {
-    if (section === "Actividad")
-      void supabase
-        .from("audit_logs")
-        .select("action,created_at")
-        .order("created_at", { ascending: false })
-        .limit(50)
-        .then(({ data, error }) => {
-          if (error) notify("No se pudo cargar la actividad.");
-          else setEvents(data);
-        });
-  }, [section]);
   async function run(task: () => Promise<string>) {
     wait(true);
     try {
@@ -35,17 +22,7 @@ export default function Settings({ section }: { section: string }) {
   }
   return (
     <div className="panel">
-      {section === "Actividad" ? (
-        <>
-          <h2>Últimos 50 eventos del servidor</h2>
-          {events.map((e, i) => (
-            <p key={i}>
-              {new Date(e.created_at).toLocaleString()} · {e.action}
-            </p>
-          ))}
-          {!events.length && <p>Sin registros disponibles</p>}
-        </>
-      ) : section === "Ajustes" ? (
+      {section === "Ajustes" ? (
         <>
           <h2>Bloqueo por inactividad</h2>
           <label>
@@ -100,7 +77,10 @@ export default function Settings({ section }: { section: string }) {
               disabled={busy}
               onClick={() =>
                 run(async () => {
-                  const { data, error } = await supabase.auth.mfa.enroll({ factorType: "totp", friendlyName: "INFINYX " + Date.now() });
+                  const { data, error } = await supabase.auth.mfa.enroll({
+                    factorType: "totp",
+                    friendlyName: "INFINYX " + Date.now(),
+                  });
                   if (error) throw error;
                   enroll({ id: data.id, secret: data.totp.secret });
                   return "Introduce la clave en tu autenticador y confirma el código.";
