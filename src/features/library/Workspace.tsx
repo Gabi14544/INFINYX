@@ -52,6 +52,7 @@ export default function Workspace({
   const favorites = docs.filter((d) => library.items[d.id]?.star && !library.items[d.id]?.trashed).length;
   const search = useRef<HTMLInputElement>(null);
   const { folder, section } = filters;
+  const showDocumentTools = section !== "Actividad" && section !== "Seguridad";
   const visible = selectDocs(docs, library, filters);
   const last = Math.max(0, Math.ceil(visible.length / 50) - 1);
   const current = Math.min(last, page);
@@ -96,9 +97,9 @@ export default function Workspace({
               Renombrar carpeta
             </button>
           )}
-          {section !== "Actividad" && actions}
+          {showDocumentTools && actions}
         </div>
-        {section !== "Actividad" && notice}
+        {showDocumentTools && notice}
         {toast && (
           <div className="save-toast" role="status">
             {toast}
@@ -184,7 +185,7 @@ export default function Workspace({
           ))
         )}
         {editing && <Editor doc={editing} library={library} save={save} close={() => choose(undefined)} />}
-        {section !== "Actividad" && footer}
+        {showDocumentTools && footer}
       </main>
     </div>
   );

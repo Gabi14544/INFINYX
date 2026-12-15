@@ -25,7 +25,7 @@ export default function FilterBar({ filters: f, set, search, grid, toggle, clear
   return (
     <section className="panel filters" aria-label="Buscar y filtrar">
       <div className="search-line">
-        <div className="search-field">
+        <label className="search-field">
           <Search size={18} />
           <input
             ref={search}
@@ -36,7 +36,7 @@ export default function FilterBar({ filters: f, set, search, grid, toggle, clear
             onChange={(e) => set({ ...f, q: e.target.value })}
           />
           <kbd>Ctrl K</kbd>
-        </div>
+        </label>
         <select
           aria-label="Orden"
           value={f.order}

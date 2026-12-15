@@ -40,7 +40,7 @@ body .filters :is(select, input, button),
 }
 .filters button,
 .filters summary,
-.search-field {
+.filters .search-field {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -52,12 +52,18 @@ body .filters :is(select, input, button),
 }
 .search-field:focus-within {
   border-color: var(--aqua);
+  outline: 2px solid var(--aqua);
+  outline-offset: -1px;
+  color: var(--aqua);
 }
 .filters .search-field input {
   background: transparent;
   border: none;
   padding: 0 4px;
-  height: 36px;
+  height: 100%;
+  border-radius: 0;
+  outline: none;
+  box-shadow: none;
 }
 .search-field svg {
   flex: none;

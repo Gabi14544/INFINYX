@@ -1,3 +1,4 @@
+import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { randomSecret } from "../../core/crypto/envelope";
 import { supabase } from "../../shared/lib/supabase";
@@ -16,6 +17,7 @@ export default function ChangeKeys({ mode }: { mode: "master" | "secondary" | "r
     <details className="panel">
       <summary>
         {forgot ? "Usar clave de recuperación" : master ? "Cambiar maestra y renovar recuperación" : "Cambiar contraseña de descarga"}
+        {!forgot && <ChevronDown size={16} />}
       </summary>
       <form
         onSubmit={async (e) => {

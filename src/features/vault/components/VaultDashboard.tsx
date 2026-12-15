@@ -9,6 +9,7 @@ import FileUploadModal from "./FileUploadModal";
 import { useTransfers } from "./useTransfers";
 import Workspace from "../../library/Workspace";
 import { useLibrary } from "../../library/useLibrary";
+import Security from "../../security/Security";
 import Settings from "../../security/Settings";
 import Backup from "../../security/Backup";
 export default function VaultDashboard() {
@@ -42,6 +43,38 @@ export default function VaultDashboard() {
   } = useTransfers();
   const { library, save, warning, saving, phase, reload } = useLibrary();
   const blocked = passwordStatus === "loading" || passwordStatus === "error";
+  const setupControls = (
+    <>
+      {passwordStatusError && <p role="alert">{passwordStatusError}</p>}
+      <button
+        id="setup-password-button"
+        disabled={blocked}
+        onClick={() => {
+          setSetupNotice(null);
+          setSetupOpen(true);
+        }}
+      >
+        Crear contraseña de descarga y eliminación
+      </button>
+      {passwordStatus === "error" && (
+        <button
+          onClick={() => {
+            setPasswordStatus("loading");
+            setStatusRefresh((n) => n + 1);
+          }}
+        >
+          Reintentar comprobación
+        </button>
+      )}
+    </>
+  );
+  const libraryStatus = (
+    <>
+      {phase === "loading" && <span>Sincronizando biblioteca…</span>}
+      {warning && <p role="alert">{warning}</p>}
+      {phase === "blocked" && <button onClick={() => void reload()}>Sincronizar biblioteca</button>}
+    </>
+  );
   function remove(mode: "all" | "selected") {
     if (passwordStatus === "missing") requestSetup();
     else setBulkDeleteMode(mode);
@@ -90,37 +123,9 @@ export default function VaultDashboard() {
           <>
             <section className="panel tools">
               <ShieldCheck size={18} />
-              {passwordStatus === "configured" ? (
-                <span>Contraseña de descarga y eliminación configurada.</span>
-              ) : (
-                <>
-                  {passwordStatusError && <p role="alert">{passwordStatusError}</p>}
-                  <button
-                    id="setup-password-button"
-                    disabled={blocked}
-                    onClick={() => {
-                      setSetupNotice(null);
-                      setSetupOpen(true);
-                    }}
-                  >
-                    Crear contraseña de descarga y eliminación
-                  </button>
-                  {passwordStatus === "error" && (
-                    <button
-                      onClick={() => {
-                        setPasswordStatus("loading");
-                        setStatusRefresh((n) => n + 1);
-                      }}
-                    >
-                      Reintentar comprobación
-                    </button>
-                  )}
-                </>
-              )}
+              {passwordStatus === "configured" ? <span>Contraseña de descarga y eliminación configurada.</span> : setupControls}
               {setupNotice && <p>{setupNotice}</p>}
-              {phase === "loading" && <span>Sincronizando biblioteca…</span>}
-              {warning && <p role="alert">{warning}</p>}
-              {phase === "blocked" && <button onClick={() => void reload()}>Sincronizar biblioteca</button>}
+              {libraryStatus}
             </section>
             {error && !uploadOpen && <p role="alert">{error}</p>}
           </>
@@ -128,10 +133,15 @@ export default function VaultDashboard() {
         extra={(s) =>
           s === "Actividad" ? (
             <ServerActivity />
-          ) : ["Seguridad", "Ajustes"].includes(s) ? (
+          ) : s === "Seguridad" ? (
             <>
-              <Settings key={s} section={s} />
-              {s === "Ajustes" && phase === "ready" && <Backup library={library} />}
+              {phase !== "ready" || warning ? <div className="panel tools">{libraryStatus}</div> : null}
+              <Security configured={passwordStatus === "configured"} setupControls={setupControls} notice={setupNotice} />
+            </>
+          ) : s === "Ajustes" ? (
+            <>
+              <Settings />
+              {phase === "ready" && <Backup library={library} />}
             </>
           ) : null
         }
