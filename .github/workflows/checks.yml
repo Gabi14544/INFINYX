@@ -1,25 +1,110 @@
 name: Checks
 on:
   push:
+    branches: [main]
   pull_request:
+    branches: [main]
+  workflow_dispatch:
+
 permissions:
   contents: read
+
+concurrency:
+  group: checks-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   validate:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: 24
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm build
+          persist-credentials: false
+      - &node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - &pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          cache: true
+      - &install
+        run: pnpm install --frozen-lockfile
+      - run: pnpm check:size
       - run: pnpm lint
       - run: pnpm check:gateway
-      - run: pnpm test
+      - run: pnpm build
+      - run: pnpm test:coverage
       - run: pnpm test:sql
-      - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm test:browser
       - run: pnpm audit
+      - run: pnpm test:performance
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: quality
+          path: coverage/
+          retention-days: 7
+
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, firefox, webkit]
+    env:
+      PW_ENGINE: ${{ matrix.engine }}
+    steps:
+      - *checkout
+      - *node
+      - *pnpm
+      - *install
+      - run: pnpm exec playwright install --with-deps "$PW_ENGINE"
+      - run: pnpm test:ui-coverage
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: browser-${{ matrix.engine }}
+          path: |
+            playwright-report/
+            coverage/browser/
+          retention-days: 7
+
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - *checkout
+      - *node
+      - *pnpm
+      - *install
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Start isolated Supabase
+        run: pnpm exec supabase start -x realtime,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor > /dev/null
+      - name: Test local Auth, database, storage and vault-access
+        run: |
+          export CHROMIUM_PATH="$(node -p "require('@playwright/test').chromium.executablePath()")"
+          pnpm test:local
+      - if: always()
+        run: pnpm exec supabase stop
+
+  ready:
+    name: INFINYX-ready
+    needs: [validate, browser, integration]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Require every job to succeed
+        env:
+          VALIDATE: ${{ needs.validate.result }}
+          BROWSER: ${{ needs.browser.result }}
+          INTEGRATION: ${{ needs.integration.result }}
+        run: |
+          echo "validate=$VALIDATE browser=$BROWSER integration=$INTEGRATION"
+          test "$VALIDATE" = success && test "$BROWSER" = success && test "$INTEGRATION" = success
