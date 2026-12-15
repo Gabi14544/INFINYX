@@ -8,7 +8,7 @@ export default defineConfig({
   timeout: 45000,
   expect: { timeout: 10000 },
   workers: 1,
-  reporter: [["list"], ["html", { open: "never" }]],
+  reporter: [[process.env.GITHUB_ACTIONS ? "github" : "list"], ["html", { open: "never" }]],
   use: {
     baseURL: "http://127.0.0.1:5180",
     browserName: engine,
