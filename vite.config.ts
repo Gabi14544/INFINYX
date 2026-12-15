@@ -1,7 +1,9 @@
+import instrument from "vite-plugin-istanbul";
+import { staticPages } from "./scripts/pages.ts";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), staticPages(), process.env.BROWSER_COVERAGE === "1" && instrument({ include: "src/**/*", checkProd: true })],
   server: {
     host: "127.0.0.1",
     headers: {

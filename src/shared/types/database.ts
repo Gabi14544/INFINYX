@@ -1,11 +1,5 @@
 /** Valor JSON serializable admitido por columnas `json` / `jsonb`. */
-export type Json =
-  | string
-  | number
-  | boolean
-  | null
-  | { [key: string]: Json | undefined }
-  | Json[];
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
 export interface Database {
   public: {
@@ -16,6 +10,9 @@ export interface Database {
           email: string | null;
           created_at: string;
           vault_salt: string;
+          library: string | null;
+          library_revision: number;
+          quota_bytes: number | null;
         };
         Insert: {
           /** Debe coincidir con `auth.users.id` (política RLS `id = auth.uid()`). */
@@ -141,6 +138,9 @@ export interface Database {
     };
     Views: { [_ in never]: never };
     Functions: {
+      save_library: { Args: { expected: number; payload: string }; Returns: number };
+      vault_usage: { Args: Record<never, never>; Returns: number };
+      vault_sessions: { Args: Record<never, never>; Returns: { started: string; expires: string | null }[] };
       commit_vault_version: {
         Args: {
           p_document_id: string;
@@ -164,10 +164,8 @@ export interface Database {
 type PublicTables = Database["public"]["Tables"];
 
 export type TableRow<T extends keyof PublicTables> = PublicTables[T]["Row"];
-export type TableInsert<T extends keyof PublicTables> =
-  PublicTables[T]["Insert"];
-export type TableUpdate<T extends keyof PublicTables> =
-  PublicTables[T]["Update"];
+export type TableInsert<T extends keyof PublicTables> = PublicTables[T]["Insert"];
+export type TableUpdate<T extends keyof PublicTables> = PublicTables[T]["Update"];
 
 export type ProfileRow = TableRow<"profiles">;
 export type ProfileInsert = TableInsert<"profiles">;

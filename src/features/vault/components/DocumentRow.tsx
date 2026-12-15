@@ -1,28 +1,5 @@
-/**
- * DocumentRow.tsx
- * ---------------------------------------------------------------------------
- * Fila del catálogo institucional INFINYX (Soporte Dual: Modo Claro / Oscuro):
- *
- *   1) Checkbox de selección para eliminación masiva / en lote.
- *   2) Insignia visual de carpeta (`📁 Ruta/Carpeta`) cuando el documento
- *      fue subido con una ruta lógica.
- *   3) "Descargar archivo": botón estilizado con flujo gateado
- *      por la contraseña de descarga en RAM (vía `onDownload` del dashboard).
- *   4) "Visualizar": modal centrado (`DocumentPreviewModal`) con metadatos.
- *   5) "Eliminar": confirmación destructiva individual (`DeleteDocumentModal`).
- * ---------------------------------------------------------------------------
- */
-
 import { useState } from "react";
-import {
-  Download,
-  Eye,
-  FileText,
-  Folder,
-  Loader2,
-  ShieldCheck,
-  Trash2,
-} from "lucide-react";
+import { Download, Eye, FileText, Folder, Loader2, ShieldCheck, Trash2 } from "lucide-react";
 import type { VaultDocument } from "../../../shared/types";
 import DeleteDocumentModal from "./DeleteDocumentModal";
 import DocumentPreviewModal from "./DocumentPreviewModal";
@@ -30,6 +7,7 @@ import { formatDate, formatSize, shortHash } from "../utils/formatters";
 import { splitFolderAndFileName } from "../utils/folderUpload";
 
 interface DocumentRowProps {
+  tools: React.ReactNode;
   doc: VaultDocument;
   downloading: string | null;
   selected: boolean;
@@ -42,6 +20,7 @@ interface DocumentRowProps {
 }
 
 export default function DocumentRow({
+  tools,
   doc,
   downloading,
   selected,
@@ -79,18 +58,10 @@ export default function DocumentRow({
         <td className="px-6 py-4">
           <div className="flex items-center gap-3">
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-sky-200 bg-sky-50 text-[#0284C7] dark:border-[#38BDF8]/25 dark:bg-[#38BDF8]/10 dark:text-[#38BDF8]">
-              {doc.folder ? (
-                <Folder className="h-4 w-4" />
-              ) : (
-                <FileText className="h-4 w-4" />
-              )}
+              {doc.folder ? <Folder className="h-4 w-4" /> : <FileText className="h-4 w-4" />}
             </span>
             <div className="flex min-w-0 flex-col gap-0.5">
-              {doc.folder && (
-                <span className="text-xs text-slate-500">
-                  Carpeta cifrada · {doc.folder.fileCount} archivos · ZIP
-                </span>
-              )}
+              {doc.folder && <span className="text-xs text-slate-500">Carpeta cifrada · {doc.folder.fileCount} archivos · ZIP</span>}
               {folderPath && !doc.folder && (
                 <span
                   title={`Carpeta: ${folderPath}`}
@@ -107,10 +78,7 @@ export default function DocumentRow({
                 >
                   {baseName}
                 </span>
-                <span
-                  title="Cifrado AES-GCM-256 verificado"
-                  className="inline-flex shrink-0"
-                >
+                <span title="Cifrado AES-GCM-256 verificado" className="inline-flex shrink-0">
                   <ShieldCheck className="h-4 w-4 text-[#0284C7] dark:text-[#38BDF8]" />
                 </span>
               </div>
@@ -128,16 +96,11 @@ export default function DocumentRow({
         {/* Columna Huella SHA-256 */}
         <td className="whitespace-nowrap px-4 py-4">
           {version ? (
-            <span
-              className="font-mono text-xs text-slate-500 dark:text-[#94A3B8]"
-              title={version.sha256_hash}
-            >
+            <span className="font-mono text-xs text-slate-500 dark:text-[#94A3B8]" title={version.sha256_hash}>
               {shortHash(version.sha256_hash)}
             </span>
           ) : (
-            <span className="text-xs text-slate-400 dark:text-[#64748B]">
-              sin versión
-            </span>
+            <span className="text-xs text-slate-400 dark:text-[#64748B]">sin versión</span>
           )}
         </td>
 
@@ -154,7 +117,7 @@ export default function DocumentRow({
         {/* Columna de Acciones (3 botones limpios y elegantes) */}
         <td className="whitespace-nowrap px-6 py-4">
           <div className="flex items-center justify-end gap-2">
-            {/* 1. Descargar archivo */}
+            {tools}
             <button
               type="button"
               onClick={() => onDownload(doc)}
@@ -208,18 +171,10 @@ export default function DocumentRow({
       </tr>
 
       {/* Modal centrado de visualización de metadatos (portal fuera de la tabla) */}
-      <DocumentPreviewModal
-        doc={doc}
-        open={previewOpen}
-        onClose={() => setPreviewOpen(false)}
-      />
+      <DocumentPreviewModal doc={doc} open={previewOpen} onClose={() => setPreviewOpen(false)} />
 
       {/* Modal de confirmación y autorización para eliminación segura */}
-      <DeleteDocumentModal
-        doc={doc}
-        open={deleteOpen}
-        onClose={() => setDeleteOpen(false)}
-      />
+      <DeleteDocumentModal doc={doc} open={deleteOpen} onClose={() => setDeleteOpen(false)} />
     </>
   );
 }

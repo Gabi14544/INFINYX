@@ -1,0 +1,163 @@
+.site,
+.login {
+  background: radial-gradient(ellipse at 75% 29%, #1878e421, transparent 49%);
+  min-height: 100svh;
+}
+.site > * {
+  max-width: 1240px;
+  margin: auto;
+  padding: 24px 5%;
+}
+.site header,
+.site footer,
+.brand,
+.site nav,
+.actions,
+.bar,
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.site nav,
+.brand {
+  margin-right: auto;
+}
+.site footer {
+  border-top: 1px solid var(--edge);
+  font-size: 0.85rem;
+  color: var(--soft);
+}
+.site .brand,
+.brand {
+  font:
+    700 1.12rem Space,
+    sans-serif;
+  color: var(--text);
+  letter-spacing: 0.11em;
+  gap: 0.6rem;
+}
+.site a:hover:not(.primary) {
+  color: var(--aqua);
+}
+.hero {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  align-items: center;
+  gap: 24px;
+  padding: clamp(45px, 8vw, 105px) 0;
+}
+.site h1,
+.login h1 {
+  font-size: clamp(2.4rem, 5.3vw, 4.7rem);
+  line-height: 1.04;
+  margin: 24px 0;
+  letter-spacing: -0.06em;
+}
+.site em,
+.login em {
+  font-style: normal;
+  color: var(--aqua);
+}
+.site p,
+.login p,
+.panel p {
+  font-size: 1rem;
+  line-height: 1.72;
+  color: var(--soft);
+  max-width: 55ch;
+  margin: 12px 0;
+}
+.hero p {
+  font-size: 1.09rem;
+}
+.actions {
+  margin-top: 32px;
+}
+.actions a {
+  padding: 15px 21px;
+}
+.orb {
+  position: relative;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(circle, #157cff50, transparent 66%),
+    radial-gradient(var(--edge) 1px, transparent 1px) 0 0/18px 18px;
+}
+.orb i,
+.orb b {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  inset: 7%;
+  border-radius: 50%;
+  border: 1px dashed #488ad790;
+}
+.orb i:nth-child(2) {
+  inset: 16%;
+  border: 2px solid #3672eb;
+  transform: rotateX(49deg) rotateY(32deg);
+  box-shadow: 0 0 22px #458fff55;
+}
+.orb i:nth-child(3) {
+  inset: 16%;
+  border: 2px solid #36caf0;
+  transform: rotateX(49deg) rotateY(-32deg);
+}
+.orb b {
+  inset: 30%;
+  font: 500 clamp(64px, 10vw, 135px) Space;
+  color: white;
+  background: linear-gradient(140deg, #8bf8ff, #1476df 45%, #0a235b 90%);
+  box-shadow: 0 14px 65px #1678fb66;
+  animation: float 6s ease-in-out infinite;
+}
+@keyframes float {
+  50% {
+    translate: 0 -9px;
+  }
+}
+.orb span {
+  position: absolute;
+  bottom: 4%;
+  font: 12px Jet;
+  color: var(--aqua);
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  padding: 5px 13px;
+  border-radius: 20px;
+}
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 15px;
+}
+.steps article,
+.login form {
+  border: 1px solid var(--edge);
+  padding: 28px;
+  border-radius: 18px;
+  background: var(--surface);
+}
+.site h2,
+.login h2 {
+  font-size: 1.42rem;
+  margin: 20px 0 8px;
+}
+.steps p {
+  font-size: 0.91rem;
+}
+.reading {
+  max-width: 780px;
+  margin: 65px auto;
+}
+.reading p {
+  max-width: none;
+}
+.reading details {
+  padding: 19px 0;
+  border-bottom: 1px solid var(--edge);
+}

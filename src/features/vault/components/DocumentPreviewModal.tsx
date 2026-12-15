@@ -1,4 +1,4 @@
-/**
+import VersionViewer from "./VersionViewer"; /**
  * DocumentPreviewModal.tsx
  * ---------------------------------------------------------------------------
  * Modal centrado y accesible para visualizar los metadatos de custodia de un
@@ -27,11 +27,7 @@ interface DocumentPreviewModalProps {
   onClose: () => void;
 }
 
-export default function DocumentPreviewModal({
-  doc,
-  open,
-  onClose,
-}: DocumentPreviewModalProps) {
+export default function DocumentPreviewModal({ doc, open, onClose }: DocumentPreviewModalProps) {
   const [copied, setCopied] = useState(false);
 
   const handleClose = () => {
@@ -86,15 +82,10 @@ export default function DocumentPreviewModal({
               <Eye className="h-5 w-5" />
             </span>
             <div>
-              <h3
-                id="preview-modal-title"
-                className="text-lg font-semibold text-slate-900 dark:text-[#F8FAFC]"
-              >
+              <h3 id="preview-modal-title" className="text-lg font-semibold text-slate-900 dark:text-[#F8FAFC]">
                 Vista previa en custodia
               </h3>
-              <p className="text-xs text-slate-500 dark:text-[#94A3B8]">
-                Metadatos verificados bajo arquitectura Zero-Knowledge
-              </p>
+              <p className="text-xs text-slate-500 dark:text-[#94A3B8]">Metadatos verificados bajo arquitectura Zero-Knowledge</p>
             </div>
           </div>
           <button
@@ -114,58 +105,38 @@ export default function DocumentPreviewModal({
             <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-[#94A3B8]">
               {doc.folder ? "Nombre de la carpeta" : "Nombre del archivo"}
             </span>
-            <p
-              className="mt-1 break-all text-base font-semibold text-slate-900 dark:text-[#F8FAFC]"
-              title={doc.name}
-            >
+            <p className="mt-1 break-all text-base font-semibold text-slate-900 dark:text-[#F8FAFC]" title={doc.name}>
               {doc.name}
             </p>
           </div>
 
           {doc.folder && (
             <p className="text-sm text-slate-500">
-              {doc.folder.fileCount} archivos ·{" "}
-              {formatSize(doc.folder.originalSize)} de contenido · Descarga como
-              ZIP
+              {doc.folder.fileCount} archivos · {formatSize(doc.folder.originalSize)} de contenido · Descarga como ZIP
             </p>
           )}
           {/* Cuadrícula de metadatos clave */}
           <div className="grid grid-cols-2 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5 dark:border-[#1E293B] dark:bg-[#07090E]">
             <div>
-              <span className="text-xs text-slate-500 dark:text-[#94A3B8]">
-                Versión
-              </span>
-              <p className="mt-0.5 font-mono text-sm font-semibold text-sky-700 dark:text-[#BAE6FD]">
-                v{version?.version_number ?? "—"}
-              </p>
+              <span className="text-xs text-slate-500 dark:text-[#94A3B8]">Versión</span>
+              <p className="mt-0.5 font-mono text-sm font-semibold text-sky-700 dark:text-[#BAE6FD]">v{version?.version_number ?? "—"}</p>
             </div>
             <div>
-              <span className="text-xs text-slate-500 dark:text-[#94A3B8]">
-                Tamaño
-              </span>
+              <span className="text-xs text-slate-500 dark:text-[#94A3B8]">Tamaño</span>
               <p className="mt-0.5 text-sm font-semibold text-slate-900 dark:text-[#F8FAFC]">
                 {version ? formatSize(version.file_size) : "—"}
               </p>
             </div>
             <div>
-              <span className="text-xs text-slate-500 dark:text-[#94A3B8]">
-                Tipo MIME
-              </span>
-              <p
-                className="mt-0.5 truncate font-mono text-sm text-slate-500 dark:text-[#94A3B8]"
-                title={doc.mimeType ?? "desconocido"}
-              >
+              <span className="text-xs text-slate-500 dark:text-[#94A3B8]">Tipo MIME</span>
+              <p className="mt-0.5 truncate font-mono text-sm text-slate-500 dark:text-[#94A3B8]" title={doc.mimeType ?? "desconocido"}>
                 {doc.mimeType ?? "desconocido"}
               </p>
             </div>
             <div>
-              <span className="text-xs text-slate-500 dark:text-[#94A3B8]">
-                Fecha de custodia
-              </span>
+              <span className="text-xs text-slate-500 dark:text-[#94A3B8]">Fecha de custodia</span>
               <p className="mt-0.5 text-sm text-slate-500 dark:text-[#94A3B8]">
-                {version
-                  ? formatDateTime(version.created_at)
-                  : formatDateTime(doc.createdAt)}
+                {version ? formatDateTime(version.created_at) : formatDateTime(doc.createdAt)}
               </p>
             </div>
           </div>
@@ -185,9 +156,7 @@ export default function DocumentPreviewModal({
                   {copied ? (
                     <>
                       <Check className="h-3.5 w-3.5 text-[#0284C7] dark:text-[#38BDF8]" />
-                      <span className="text-[#0284C7] dark:text-[#38BDF8]">
-                        Copiada
-                      </span>
+                      <span className="text-[#0284C7] dark:text-[#38BDF8]">Copiada</span>
                     </>
                   ) : (
                     <>
@@ -204,7 +173,7 @@ export default function DocumentPreviewModal({
           </div>
         </div>
 
-        {/* Pie del modal */}
+        <VersionViewer doc={doc} />
         <div className="flex shrink-0 justify-end border-t border-slate-200 bg-slate-50 px-6 py-3.5 dark:border-[#1E293B] dark:bg-[#0A0E17]">
           <button
             type="button"
@@ -218,7 +187,5 @@ export default function DocumentPreviewModal({
     </div>
   );
 
-  return typeof document !== "undefined"
-    ? createPortal(modalContent, document.body)
-    : modalContent;
+  return typeof document !== "undefined" ? createPortal(modalContent, document.body) : modalContent;
 }

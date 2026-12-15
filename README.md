@@ -1,80 +1,101 @@
-# INFINYX
+# INFINYX · 3.0.0-rc.1
 
-Prototipo de bóveda documental con React, TypeScript, Vite y Supabase. Los archivos, nombres, tipos MIME y huellas SHA-256 se cifran en el navegador. El servidor conserva identificadores, fechas, relaciones, tamaños aproximados del ciphertext y los blobs cifrados.
+Bóveda personal con cifrado en el navegador. React 19, TypeScript, Vite, Zustand,
+Web Crypto, Supabase Auth, PostgreSQL, Storage y la función `vault-access`.
+Esta candidata está destinada a validación con archivos de prueba.
+Los documentos de v2 en `docs/` son antecedentes históricos.
 
-Esta versión endurece el prototipo sin datos reales. **No es compatible con las cuentas ni el cifrado anteriores.** No hay recuperación de la clave: olvidar la contraseña maestra implica perder acceso a los documentos. No cambies contraseñas ni emails mediante el panel de Supabase para cuentas con documentos: falta implementar la rotación de claves.
+## Inicio rápido
 
-## Desarrollo
-
-Requisitos: Node.js >=22.12 y pnpm 11.25.0. Usa el checkout existente; no necesitas otro worktree.
+Usa Node 24 según `.node-version`, pnpm 11.25.0 y, para integración, Docker sobre Linux.
 
 ```bash
 pnpm install --frozen-lockfile
-cp .env.example .env.local
-# Completar únicamente la URL y la clave pública del proyecto.
 pnpm dev
 ```
 
-En máquinas con permisos restringidos para el directorio personal:
+Abre http://127.0.0.1:5173/ para ver la portada o /demo para trabajar con datos
+ficticios en memoria. La demo se restablece al recargar. No requiere credenciales.
+El acceso conectado está en /acceso y el alta en /acceso?registro.
+
+## Bóveda de pruebas con Supabase local
+
+Con Docker iniciado, desde la raíz del proyecto, ejecuta estos comandos en un entorno
+de desarrollo aislado. La primera descarga de imágenes puede tardar varios minutos.
 
 ```bash
-XDG_DATA_HOME=/workspace/.cache/xdg pnpm install --frozen-lockfile --store-dir /workspace/.cache/pnpm-store
+pnpm exec supabase start -x realtime,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+pnpm dev:local
 ```
 
-El frontend necesita también las migraciones y la función `vault-access` desplegadas. Ver [despliegue](docs/DEPLOYMENT.md). La clave `service_role` y las claves `sb_secret_*` nunca deben entrar en variables `VITE_*` ni en el frontend.
+Abre http://127.0.0.1:5182/acceso?registro y crea una cuenta de prueba. Usa una
+frase de al menos 15 caracteres. Crea otra contraseña para descargar y eliminar.
+Sube un TXT, vuelve a descargarlo y compara sus bytes. Prueba la organización,
+las versiones y una copia desde Ajustes. La papelera se vacía manualmente.
+La acción **Borrar todo** elimina también las versiones y los archivos de la papelera.
 
-## Comprobaciones
+El script usa la API local en 54321 y el mismo manejador de autorización en Node.
+Requiere puertos predeterminados y una base local con las siete migraciones.
+Para una instancia local antigua, revisa las migraciones pendientes y aplica
+`pnpm exec supabase migration up --local` tras guardar una copia.
+La confirmación del alta depende de la configuración local de Auth.
+La recuperación experimental se habilita en este modo. No uses credenciales reales.
+Detén Vite con Ctrl+C y finaliza la pila local con `pnpm exec supabase stop`.
+
+## Validación
 
 ```bash
-pnpm build
+pnpm check:size
 pnpm lint
 pnpm check:gateway
-pnpm test
-pnpm test:browser
+pnpm build
+pnpm test:coverage
 pnpm test:sql
+pnpm exec playwright install --with-deps chromium firefox webkit
+pnpm test:ui-coverage
+PW_ENGINE=firefox pnpm test:ui-coverage
+PW_ENGINE=webkit pnpm test:ui-coverage
+pnpm test:performance
 pnpm audit
 ```
 
-Las pruebas SQL crean y destruyen una base PostgreSQL 17 aislada mediante el daemon Docker local, sin puertos publicados. Emulan los contratos mínimos de Auth y Storage para probar migraciones, privilegios y RLS. No sustituyen la validación de los servicios de Supabase.
+Para `test:sql` se usa un contenedor efímero de PostgreSQL 17 sin red.
+`test:performance` necesita la compilación y Chrome o Chromium. Admite CHROME_PATH.
+Los informes están en coverage/ y playwright-report/. Vitest limpia coverage/
+al comenzar. Las mediciones de Vitest y del navegador tienen bases distintas.
 
-Las pruebas del navegador usan Chromium (`CHROMIUM_PATH` permite otra ruta) y respuestas simuladas de Auth/PostgREST; no contienen credenciales reales ni acceden a un proyecto remoto.
+Con Supabase local en marcha y el puerto 5182 libre, ejecuta `pnpm test:local`.
+Crea cuentas temporales, prueba permisos, Auth, almacenamiento y Chromium y limpia
+sus datos. No hace falta configurar una clave privilegiada en el frontend.
+Los comandos test:live y test:live:browser son para integración remota explícita
+con un proyecto de ensayo autorizado y separado. No los uses sobre producción.
 
-## Estructura
+GitHub Actions ejecuta checks.yml en push y pull request a main y de forma manual.
+El flujo valida el código, lanza la matriz de navegadores y prueba la pila local.
+No despliega el producto ni modifica la protección de ramas.
 
-- `src/core/crypto`: primitives Web Crypto, derivación, autenticación AES-GCM y metadatos cifrados.
-- `src/features/auth`: registro, OTP y sesión de autenticación; la clave vive en memoria.
-- `src/features/vault`: catálogo descifrado, subida y acciones sobre documentos.
-- `src/shared/lib`: cliente Supabase, configuración pública, gateway, descarga acotada y limpieza de memoria.
-- `supabase/migrations`: esquema reproducible, permisos, transacciones y auditoría del servidor.
-- `supabase/functions/vault-access`: autenticación, contraseña adicional, límites de intentos, descarga autorizada y borrado.
-- `tests`: regresiones de cifrado, sesión, gateway, navegador y SQL.
+## Preparación de un entorno conectado
 
-## Modelo de seguridad
+1. Antes de migrar una instancia existente revisa especialmente la transición
+   histórica a v2, realiza una copia de datos y objetos y ensaya una restauración.
+   Valida las migraciones aisladas antes de actualizar un servicio real.
+2. Configura TOTP, correo transaccional y las plantillas de alta y acceso por correo
+   para mostrar el código `{{ .Token }}`. Restringe las direcciones permitidas.
+3. Publica vault-access después de migrar. Configura VAULT_ALLOWED_ORIGINS con
+   orígenes exactos separados por comas. La función verifica la sesión en Auth y
+   comprueba el segundo factor. Solo el servidor utiliza SUPABASE_SERVICE_ROLE_KEY.
+4. Copia .env.example a .env.local para desarrollo conectado. Usa VITE_SUPABASE_URL
+   y VITE_SUPABASE_ANON_KEY con la clave pública. Cualquier variable VITE_ es pública.
+5. Para Pages genera dist con `SITE_URL=https://tu-dominio.example pnpm build`.
+   Verifica rutas estáticas, encabezados de public/_headers, CSP, CORS,
+   sitemap y redirecciones. La política del sitio compilado admite Supabase por HTTPS.
+6. Mantén VITE_ENABLE_KEY_ROTATION=0 hasta revisar criptografía y recuperación.
+   El cambio de maestra conserva la clave de datos y no revoca copias antiguas.
+   Revisa avisos legales, cuotas, restauración, supervisión y retención antes de publicar.
 
-AES-GCM-256 usa IV aleatorio de 96 bits, tag de 128 bits y AAD obligatorio con usuario, documento, versión y propósito. PBKDF2-SHA256 usa 600.000 iteraciones; cada bóveda tiene una sal aleatoria de 32 bytes. La credencial Auth tiene separación de dominio y no es la contraseña original. No se admite descifrado antiguo sin AAD.
+## Desarrollo
 
-El catálogo se descifra en memoria. El hash del contenido se guarda dentro de los metadatos cifrados. Los tokens Auth persisten en localStorage; las claves y la contraseña adicional no. Se borran referencias, catálogo y object URLs al bloquear, salir o cambiar de usuario. JavaScript no ofrece borrado físico garantizado de memoria.
-
-El gateway verifica la sesión y la contraseña adicional en cada descarga y borrado. Guarda el verificador en una tabla inaccesible a los clientes y limita a 30 solicitudes por usuario por minuto. La contraseña adicional se envía por HTTPS al gateway: debe ser distinta de la maestra. El navegador impide reutilizar la misma clave al configurarla por la interfaz.
-
-Los clientes no pueden leer ni borrar directamente los objetos de `vault_files`. Las URLs firmadas duran 30 segundos y son credenciales portadoras temporales: quien ya obtuvo una URL puede usarla durante ese plazo. La contraseña adicional no impide usar una copia ya descargada ni protege frente a código malicioso en una pestaña desbloqueada.
-
-La auditoría del servidor registra `UPLOAD`, `DOWNLOAD_AUTHORIZED` y `DELETE`; no afirma observar el descifrado local. Un operador con control de la base o del frontend puede modificar logs, servir código malicioso o causar pérdida de disponibilidad. Una aplicación web servida por un operador no protege contra ese operador si cambia el JavaScript que recibe el usuario.
-
-Consulta [el informe de revisión](docs/SECURITY_REVIEW.md) para las correcciones, las pruebas y las limitaciones.
-
-## Validación remota de esta revisión
-
-Las cuatro migraciones y `vault-access` ya se aplicaron al proyecto de pruebas autorizado. Se aprobaron 33 comprobaciones reales de SDK/API y el flujo completo de subida/descarga/borrado en Chromium, retirando después las cuentas temporales. Esta validación corresponde a la revisión v2 inicial; el frontend v2 se publicó posteriormente en Pages. Consultar los informes para los detalles y límites.
-
-Las pruebas remotas son explícitas y usan cuentas temporales sin envío de correos: `pnpm test:live` y `pnpm test:live:browser` (este último requiere un frontend local iniciado y Chromium configurado). No se incluyen en CI.
-
-## Carpetas y autorización de pestaña
-
-El panel permite **Crear contraseña de descarga y eliminación** de forma explícita. Configurarla no ejecuta ni autoriza operaciones. La primera descarga o eliminación solicita esa contraseña; después se conserva sólo en memoria de la pestaña hasta bloquear, cerrar sesión o recargar. Las eliminaciones siguen requiriendo confirmación. El gateway continúa verificando cada operación.
-
-Las nuevas carpetas se empaquetan localmente en un ZIP, se cifran como un único documento y se descargan como `NombreCarpeta.zip`. Se conservan los archivos y sus rutas de subcarpetas; tanto el contenido original como el ZIP deben caber en 50 MiB. Se admite un máximo de 500 archivos por selección. Se omiten archivos de sistema conocidos; las carpetas vacías no se representan y los archivos vacíos se rechazan mediante la validación existente. La compresión usa un worker del mismo origen, cancelado al bloquear la bóveda.
-
-Los documentos v2 existentes siguen funcionando. Las carpetas que se subieron antes como documentos independientes mantienen esa organización. No se necesita una migración ni un cambio del backend para estas funciones.
-
-Ver [informe de implementación y pruebas](docs/DEV_FOLDERS_AUTH_REPORT.md). Implementación desarrollada y probada en `dev`, con integración local en `main` autorizada por el usuario. La publicación requiere un push posterior.
+Organiza cada cambio alrededor de una necesidad observable, el caso mínimo que la
+reproduce, la solución y su verificación. Extrae lo compartido cuando se repita y
+mantén cada archivo de código en 200 líneas como máximo. Prueba también errores,
+cancelación, cambios de sesión y aislamiento entre cuentas.
