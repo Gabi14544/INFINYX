@@ -44,12 +44,6 @@ for (const theme of ["dark", "light"]) {
     const cards = page.locator(".security-grid");
     if (theme === "light") await page.getByLabel("Cambiar a modo claro").click();
     await expect(page.getByLabel(theme === "dark" ? "Cambiar a modo claro" : "Cambiar a modo oscuro")).toBeVisible();
-    // Ejecuta la auditoría móvil antes de redimensionar y capturar la página.
-    await page.evaluate(async () => {
-      await document.fonts.ready;
-    });
-    const audit = await new AxeBuilder({ page }).include(".security-grid").withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
-    expect(audit.violations.map((v) => v.id)).toEqual([]);
     for (const width of [1920, 1366, 1024, 768, 390, 360]) {
       await page.setViewportSize({ width, height: 850 });
       await page.mouse.move(0, 0);
@@ -74,6 +68,9 @@ for (const theme of ["dark", "light"]) {
     await expect(page.getByLabel("Contraseña actual")).toBeVisible();
     await page.getByText(/Sesiones registradas/).click();
     await expect(page.getByText(/Inicio ·/)).toBeVisible();
+    // Al abrir los paneles también se auditan el formulario y el historial.
+    const audit = await new AxeBuilder({ page }).include(".security-grid").withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+    expect(audit.violations.map((v) => [v.id, v.nodes.map((n) => n.target)])).toEqual([]);
     expect(await cards.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBeTruthy();
   });
 }
