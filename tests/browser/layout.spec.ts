@@ -42,17 +42,20 @@ test("filters align in each library section at all five sizes", async ({ page },
     await page.setViewportSize({ width, height });
     for (const name of ["Documentos", "Favoritos", "Papelera", "Recientes", "Personal"]) {
       await page.getByRole("button", { name, exact: true }).click();
-      const layout = await page.locator(".filter-fields").evaluate((el) => {
-        const controls = Array.from(el.querySelectorAll("button,select,input"), (field) => field.getBoundingClientRect());
-        return {
-          aligned: controls.every((r) => r.height === 44 && r.left >= 0 && r.right <= innerWidth),
-          rows: new Set(controls.map((r) => Math.round(r.bottom))).size,
-          overflow: document.documentElement.scrollWidth > innerWidth,
-        };
+      const layout = () =>
+        page.locator(".filter-fields").evaluate((el) => {
+          const controls = Array.from(el.querySelectorAll("button,select,input"), (field) => field.getBoundingClientRect());
+          return {
+            aligned: controls.every((r) => r.height === 44 && r.left >= 0 && r.right <= innerWidth),
+            rows: new Set(controls.map((r) => Math.round(r.bottom))).size,
+            overflow: document.documentElement.scrollWidth > innerWidth,
+          };
+        });
+      await expect.poll(layout, { message: `${name} a ${width}px` }).toMatchObject({
+        aligned: true,
+        overflow: false,
+        ...(width >= 1366 ? { rows: 1 } : {}),
       });
-      expect(layout.aligned).toBeTruthy();
-      expect(layout.overflow).toBeFalsy();
-      if (width >= 1366) expect(layout.rows).toBe(1);
     }
     await info.attach("filters-" + width, { body: await page.locator(".filters").screenshot(), contentType: "image/png" });
   }

@@ -107,19 +107,6 @@ sus datos. No hace falta configurar una clave privilegiada en el frontend.
 Los comandos test:live y test:live:browser son para integración remota explícita
 con un proyecto de ensayo autorizado y separado. No los uses sobre producción.
 
-### Accesibilidad de Seguridad en Firefox
-
-Los tres motores comprueban las regiones, las etiquetas, los campos obligatorios,
-el orden de tabulación y el diseño de ambos temas. Chromium y WebKit también
-ejecutan axe sobre Seguridad. Firefox 159 se cierra durante ese análisis con
-axe 4.14.1, incluso con pantalla virtual. Las demás vistas conservan sus
-comprobaciones de axe en Firefox. Para reproducir el fallo al actualizar las
-dependencias y comprobar si se puede reactivar esta auditoría, ejecuta
-
-```bash
-PW_ENGINE=firefox PW_FIREFOX_SECURITY_AXE=1 BROWSER_COVERAGE=1 pnpm exec playwright test security-audit
-```
-
 ## Integración continua
 
 El flujo [Checks](.github/workflows/checks.yml) se ejecuta en cada pull request
