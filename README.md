@@ -84,6 +84,7 @@ Una autorización indica que se permitió la descarga. El dispositivo puede inte
 pnpm check:size
 pnpm lint
 pnpm check:gateway
+pnpm check:browser
 pnpm build
 pnpm test:coverage
 pnpm test:sql

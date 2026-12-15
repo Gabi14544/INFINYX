@@ -11,6 +11,7 @@
     "test": "vitest run",
     "test:browser": "playwright test",
     "check:gateway": "tsc -p tsconfig.gateway.json",
+    "check:browser": "tsc -p tsconfig.browser.json",
     "test:sql": "bash tests/sql/run.sh",
     "test:live": "node --use-env-proxy tests/live/integration.mjs",
     "test:live:browser": "node --use-env-proxy tests/live/browser.mjs",

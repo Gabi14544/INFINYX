@@ -32,6 +32,7 @@ test("one focus ring surrounds search, including the icon and shortcut", async (
 
 for (const theme of ["dark", "light"]) {
   test(`security controls fit desktop and mobile in ${theme} mode`, async ({ page }, info) => {
+    await page.setViewportSize({ width: 390, height: 844 });
     await vaultFixture(page, true);
     await login(page);
     await page.getByRole("button", { name: "Seguridad" }).click();
@@ -43,6 +44,12 @@ for (const theme of ["dark", "light"]) {
     const cards = page.locator(".security-grid");
     if (theme === "light") await page.getByLabel("Cambiar a modo claro").click();
     await expect(page.getByLabel(theme === "dark" ? "Cambiar a modo claro" : "Cambiar a modo oscuro")).toBeVisible();
+    // Ejecuta la auditoría móvil antes de redimensionar y capturar la página.
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+    });
+    const audit = await new AxeBuilder({ page }).include(".security-grid").withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+    expect(audit.violations.map((v) => v.id)).toEqual([]);
     for (const width of [1920, 1366, 1024, 768, 390, 360]) {
       await page.setViewportSize({ width, height: 850 });
       await page.mouse.move(0, 0);
@@ -52,7 +59,9 @@ for (const theme of ["dark", "light"]) {
       expect(
         await cards.evaluate((el) => el.scrollWidth <= el.clientWidth && document.documentElement.scrollWidth <= innerWidth),
       ).toBeTruthy();
-      const [password, factor] = await cards.locator(":scope > section").evaluateAll((els) => els.map((el) => el.offsetTop));
+      const [password, factor] = await cards
+        .locator(":scope > section")
+        .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().top));
       expect(password === factor).toBe(width >= 1366);
       if (width === 1366 || width === 390) {
         await info.attach(`security-${theme}-${width}`, {
@@ -61,13 +70,6 @@ for (const theme of ["dark", "light"]) {
         });
       }
     }
-    // Esta vista no contiene iframes. Ejecutar axe en la misma pestaña evita abrir otra durante la prueba.
-    const audit = await new AxeBuilder({ page })
-      .setLegacyMode(true)
-      .include(".security-grid")
-      .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
-      .analyze();
-    expect(audit.violations.map((v) => v.id)).toEqual([]);
     await page.getByText("Cambiar contraseña de descarga").click();
     await expect(page.getByLabel("Contraseña actual")).toBeVisible();
     await page.getByText(/Sesiones registradas/).click();

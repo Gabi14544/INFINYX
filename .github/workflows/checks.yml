@@ -36,6 +36,7 @@ jobs:
       - run: pnpm check:size
       - run: pnpm lint
       - run: pnpm check:gateway
+      - run: pnpm check:browser
       - run: pnpm build
       - run: pnpm test:coverage
       - run: pnpm test:sql
