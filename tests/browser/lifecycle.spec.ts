@@ -42,11 +42,10 @@ test("drop, dismiss protected actions and delete only the selected document", as
   const state = await vaultFixture(page, true);
   await login(page);
   await page.getByText("Proteger Nuevo Documento").click();
-  await page.getByText(/Arrastra archivos/).evaluate((target) => {
-    const dataTransfer = new DataTransfer();
-    for (const name of ["a.txt", "b.txt"]) dataTransfer.items.add(new File([name], name, { type: "text/plain" }));
-    target.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer }));
+  await page.getByText(/Arrastra archivos/).drop({
+    files: ["a.txt", "b.txt"].map((name) => ({ name, mimeType: "text/plain", buffer: Buffer.from(name) })),
   });
+  await expect(page.getByRole("dialog")).toContainText("Cifrar 2 elementos");
   await page.getByText("Cifrar 2 elementos").click();
   await page.getByText("Cerrar y ver en catálogo").click();
   const modal = page.getByRole("dialog");

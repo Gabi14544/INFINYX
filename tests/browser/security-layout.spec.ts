@@ -30,21 +30,25 @@ test("one focus ring surrounds search, including the icon and shortcut", async (
   }
 });
 
-test("security controls fit desktop and mobile in both themes", async ({ page }, info) => {
-  await vaultFixture(page, true);
-  await login(page);
-  await page.getByRole("button", { name: "Seguridad" }).click();
-  await expect(page.getByText("Configurada", { exact: true })).toBeVisible();
-  await expect(page.getByText("Sin activar")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Añadir autenticador" })).toHaveCSS("display", "flex");
-  await expect(page.getByText(/ocupados/)).toBeVisible();
-  await expect(page.getByText("Proteger Nuevo Documento")).toHaveCount(0);
-  const cards = page.locator(".security-grid");
-  for (const theme of ["dark", "light"]) {
+for (const theme of ["dark", "light"]) {
+  test(`security controls fit desktop and mobile in ${theme} mode`, async ({ page }, info) => {
+    await vaultFixture(page, true);
+    await login(page);
+    await page.getByRole("button", { name: "Seguridad" }).click();
+    await expect(page.getByText("Configurada", { exact: true })).toBeVisible();
+    await expect(page.getByText("Sin activar")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Añadir autenticador" })).toHaveCSS("display", "flex");
+    await expect(page.getByText(/ocupados/)).toBeVisible();
+    await expect(page.getByText("Proteger Nuevo Documento")).toHaveCount(0);
+    const cards = page.locator(".security-grid");
+    if (theme === "light") await page.getByLabel("Cambiar a modo claro").click();
+    await expect(page.getByLabel(theme === "dark" ? "Cambiar a modo claro" : "Cambiar a modo oscuro")).toBeVisible();
     for (const width of [1920, 1366, 1024, 768, 390, 360]) {
       await page.setViewportSize({ width, height: 850 });
       await page.mouse.move(0, 0);
-      await page.evaluate(() => document.fonts.ready);
+      await page.evaluate(async () => {
+        await document.fonts.ready;
+      });
       expect(
         await cards.evaluate((el) => el.scrollWidth <= el.clientWidth && document.documentElement.scrollWidth <= innerWidth),
       ).toBeTruthy();
@@ -57,16 +61,20 @@ test("security controls fit desktop and mobile in both themes", async ({ page },
         });
       }
     }
-    const audit = await new AxeBuilder({ page }).include(".security-grid").withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+    // Esta vista no contiene iframes. Ejecutar axe en la misma pestaña evita abrir otra durante la prueba.
+    const audit = await new AxeBuilder({ page })
+      .setLegacyMode(true)
+      .include(".security-grid")
+      .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+      .analyze();
     expect(audit.violations.map((v) => v.id)).toEqual([]);
-    await page.getByLabel(/Cambiar a modo/).click();
-  }
-  await page.getByText("Cambiar contraseña de descarga").click();
-  await expect(page.getByLabel("Contraseña actual")).toBeVisible();
-  await page.getByText(/Sesiones registradas/).click();
-  await expect(page.getByText(/Inicio ·/)).toBeVisible();
-  expect(await cards.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBeTruthy();
-});
+    await page.getByText("Cambiar contraseña de descarga").click();
+    await expect(page.getByLabel("Contraseña actual")).toBeVisible();
+    await page.getByText(/Sesiones registradas/).click();
+    await expect(page.getByText(/Inicio ·/)).toBeVisible();
+    expect(await cards.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBeTruthy();
+  });
+}
 
 test("a missing password can be set up directly from security", async ({ page }) => {
   await vaultFixture(page);
