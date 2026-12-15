@@ -127,11 +127,11 @@ export async function extractDroppedFiles(
       typeof item.webkitGetAsEntry === "function"
         ? item.webkitGetAsEntry()
         : null;
-    if (entry) entries.push(entry);
-    else {
-      const file = item.getAsFile?.();
-      if (file) fallback.push(file);
-    }
+    // WebKit puede entregar un archivo sin ruta en disco. Conserva el File del
+    // evento y reserva la lectura de entradas para directorios o archivos sin File.
+    const file = entry?.isDirectory ? null : item.getAsFile?.();
+    if (file) fallback.push(file);
+    else if (entry) entries.push(entry);
   }
   if (!entries.length) {
     const files = fallback.length ? fallback : Array.from(dataTransfer.files);
