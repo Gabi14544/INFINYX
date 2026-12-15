@@ -68,10 +68,18 @@ for (const theme of ["dark", "light"]) {
     await expect(page.getByLabel("Contraseña actual")).toBeVisible();
     await page.getByText(/Sesiones registradas/).click();
     await expect(page.getByText(/Inicio ·/)).toBeVisible();
-    // Al abrir los paneles también se auditan el formulario y el historial.
+    expect(await cards.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBeTruthy();
+    for (const name of ["Contraseña de descarga", "Segundo factor TOTP", "Sesión actual"]) {
+      await expect(cards.getByRole("region", { name, exact: true })).toBeVisible();
+    }
+    await expect(cards.getByLabel("Confirma la nueva contraseña")).toHaveAttribute("type", "password");
+    await expect(cards.getByRole("button", { name: "Confirmar cambio" })).toBeEnabled();
+
+    // Muestra los tres paneles completos durante la auditoría del formulario y el historial.
+    await page.setViewportSize({ width: 1440, height: 1600 });
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
     const audit = await new AxeBuilder({ page }).include(".security-grid").withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
     expect(audit.violations.map((v) => [v.id, v.nodes.map((n) => n.target)])).toEqual([]);
-    expect(await cards.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBeTruthy();
   });
 }
 
