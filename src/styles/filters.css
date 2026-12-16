@@ -1,0 +1,143 @@
+body .filters {
+  padding: 16px 20px 4px;
+  container-type: inline-size;
+}
+.filters .search-line,
+.filter-fields {
+  display: grid;
+  align-items: end;
+  gap: 12px;
+}
+.search-line {
+  grid-template-columns: minmax(0, 1fr) 148px var(--control) var(--control);
+}
+.filter-fields {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+  padding: 2px 0 16px;
+  animation: reveal 0.18s ease;
+}
+@keyframes reveal {
+  from {
+    transform: translateY(-4px);
+    opacity: 0;
+  }
+}
+.filters .filter-fields label {
+  gap: 6px;
+  color: var(--soft);
+  font-weight: 500;
+  font-size: 0.82rem;
+  min-width: 0;
+}
+body .filters :is(select, input, button),
+.search-field {
+  height: var(--control);
+  border-radius: var(--round);
+  padding: 0 12px;
+  width: 100%;
+  min-width: 0;
+  font-size: 0.88rem;
+}
+.filters button,
+.filters summary,
+.filters .search-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.search-field {
+  border: 1px solid var(--edge);
+  color: var(--soft);
+  background: var(--bg);
+}
+.search-field:focus-within {
+  border-color: var(--aqua);
+  outline: 2px solid var(--aqua);
+  outline-offset: -1px;
+  color: var(--aqua);
+}
+.filters .search-field input {
+  background: transparent;
+  border: none;
+  padding: 0 4px;
+  height: 100%;
+  border-radius: 0;
+  outline: none;
+  box-shadow: none;
+}
+.search-field svg {
+  flex: none;
+}
+.filters kbd {
+  white-space: nowrap;
+  font:
+    0.72rem Jet,
+    monospace;
+  border: 1px solid var(--edge);
+  padding: 3px 6px;
+  border-radius: 5px;
+}
+.filters input::placeholder {
+  color: var(--soft);
+}
+.filters button {
+  justify-content: center;
+}
+.filters details {
+  border-top: 1px solid var(--edge);
+}
+.filters summary {
+  font-weight: 550;
+  min-height: 44px;
+  font-size: 0.86rem;
+}
+.filters summary::-webkit-details-marker {
+  display: none;
+}
+.filters summary b {
+  color: var(--aqua);
+  padding: 1px 7px;
+  background: var(--tint);
+  border-radius: 8px;
+}
+.filters summary span:last-child {
+  margin-left: auto;
+  font-size: 0.8rem;
+  color: var(--soft);
+  font-weight: 400;
+}
+.filters details[open] summary svg:last-of-type {
+  transform: rotate(180deg);
+}
+.filters .chips {
+  padding-bottom: 12px;
+}
+body .filters .chips button {
+  background: var(--tint);
+  color: var(--aqua);
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  padding: 5px 10px;
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+@container (width < 820px) {
+  .filter-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .search-line kbd {
+    display: none;
+  }
+}
+@container (width < 540px) {
+  .filters .search-line {
+    grid-template-columns: 1fr var(--control) var(--control);
+  }
+  .search-field {
+    grid-column: 1/-1;
+  }
+  .filter-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

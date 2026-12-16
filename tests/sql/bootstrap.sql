@@ -16,3 +16,7 @@ grant usage on schema public,storage to anon,authenticated,service_role;
 grant all on storage.objects to anon,authenticated,service_role;
 -- A deliberately overbroad pre-existing policy must not bypass the new restrictions.
 create policy old_broad_policy on storage.objects for all to anon,authenticated using(true) with check(true);
+create table auth.mfa_factors(user_id uuid,status text);
+create table auth.sessions(user_id uuid,created_at timestamptz,not_after timestamptz);
+create function auth.jwt() returns jsonb language sql stable as $$select coalesce(nullif(current_setting('request.jwt.claims',true),''),'{}')::jsonb$$;
+alter table storage.objects add column metadata jsonb,add column created_at timestamptz default now();

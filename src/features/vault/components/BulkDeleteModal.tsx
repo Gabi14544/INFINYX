@@ -1,126 +1,25 @@
-import { useEffect, useState } from "react";
-import type { FormEvent } from "react";
 import { createPortal } from "react-dom";
-import {
-  AlertTriangle,
-  Eye,
-  EyeOff,
-  FileText,
-  KeyRound,
-  Loader2,
-  Trash2,
-  X,
-} from "lucide-react";
-import type { VaultDocument } from "../../../shared/types";
-import { useAuthStore } from "../../auth/stores/useAuthStore";
-import { useDownloadAuthStore } from "../stores/useDownloadAuthStore";
-import { useVaultStore } from "../stores/useVaultStore";
+import { AlertTriangle, Eye, EyeOff, FileText, KeyRound, Loader2, Trash2, X } from "lucide-react";
 
-interface BulkDeleteModalProps {
-  open: boolean;
-  docsToDelete: VaultDocument[];
-  isDeleteAll: boolean;
-  onClose: () => void;
-  onDeleted: () => void;
-}
-
-export default function BulkDeleteModal({
-  open,
-  docsToDelete,
-  isDeleteAll,
-  onClose,
-  onDeleted,
-}: BulkDeleteModalProps) {
-  const user = useAuthStore((s) => s.user);
-  const sessionPassword = useDownloadAuthStore(
-    (s) => s.downloadSessionPassword,
-  );
-  const deleteDocumentsBatch = useVaultStore((s) => s.deleteDocumentsBatch);
-
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    queueMicrotask(() => {
-      setPassword("");
-      setShowPassword(false);
-      setBusy(false);
-      setError(null);
-    });
-  }, [open]);
-
-  useEffect(() => {
-    if (!open) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !busy) {
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [open, busy, onClose]);
-
-  if (!open || docsToDelete.length === 0) return null;
-
-  const count = docsToDelete.length;
-  const previewDocs = docsToDelete.slice(0, 4);
-  const remainingCount = count - previewDocs.length;
-
-  const handleDelete = async (e: FormEvent) => {
-    e.preventDefault();
-    if (busy) return;
-    setError(null);
-
-    const activeUser =
-      user ??
-      useAuthStore.getState().user ??
-      useAuthStore.getState().session?.user ??
-      null;
-    if (!activeUser) {
-      setError("No hay un usuario autenticado en la sesión actual.");
-      return;
-    }
-
-    if (!sessionPassword && password.length === 0) {
-      setError(
-        "Debes escribir tu contraseña de descarga para autorizar la eliminación.",
-      );
-      return;
-    }
-
-    setBusy(true);
-
-    try {
-      const docIds = docsToDelete.map((doc) => doc.id);
-      const success = await deleteDocumentsBatch(
-        docIds,
-        sessionPassword ?? password,
-      );
-      setPassword("");
-
-      if (success) {
-        onDeleted();
-        onClose();
-      } else {
-        const storeError = useVaultStore.getState().error;
-        setError(
-          storeError ?? "No se pudieron eliminar los documentos seleccionados.",
-        );
-      }
-    } catch (cause) {
-      setError(
-        cause instanceof Error && cause.message.length > 0
-          ? cause.message
-          : "Ocurrió un error inesperado al procesar la eliminación.",
-      );
-    } finally {
-      setBusy(false);
-    }
-  };
-
+import { useBulkDeleteModal, type BulkDeleteModalProps } from "./useBulkDeleteModal";
+export default function BulkDeleteModal(props: BulkDeleteModalProps) {
+  const vm = useBulkDeleteModal(props);
+  if (!vm) return null;
+  const {
+    isDeleteAll,
+    onClose,
+    sessionPassword,
+    count,
+    previewDocs,
+    remainingCount,
+    handleDelete,
+    password,
+    setPassword,
+    showPassword,
+    setShowPassword,
+    busy,
+    error,
+  } = vm;
   const modalContent = (
     <div
       role="dialog"
@@ -142,10 +41,7 @@ export default function BulkDeleteModal({
               <Trash2 className="h-5 w-5" />
             </span>
             <div>
-              <h3
-                id="bulk-delete-modal-title"
-                className="text-lg font-semibold text-slate-900 dark:text-[#F8FAFC]"
-              >
+              <h3 id="bulk-delete-modal-title" className="text-lg font-semibold text-slate-900 dark:text-[#F8FAFC]">
                 {isDeleteAll ? "Vaciar bóveda" : "Eliminar seleccionados"}
               </h3>
               <p className="text-xs text-slate-500 dark:text-[#94A3B8]">
@@ -167,10 +63,7 @@ export default function BulkDeleteModal({
         </div>
 
         {/* Cuerpo */}
-        <form
-          onSubmit={handleDelete}
-          className="space-y-4 overflow-y-auto px-6 py-5"
-        >
+        <form onSubmit={handleDelete} className="space-y-4 overflow-y-auto px-6 py-5">
           {/* Advertencia destructiva */}
           <div className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs leading-relaxed text-red-800 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200">
             <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-red-500 dark:text-red-400" />
@@ -181,24 +74,18 @@ export default function BulkDeleteModal({
                   : `¿Deseas eliminar permanentemente los ${count} documentos seleccionados?`}
               </p>
               <p className="mt-1 text-red-800/90 dark:text-red-200/90">
-                Esta acción es destructiva e irreversible. Todos los archivos y
-                versiones cifradas se eliminarán de forma permanente tanto de la
-                base de datos como de la nube.
+                Esta acción es destructiva e irreversible. Todos los archivos y versiones cifradas se eliminarán de forma permanente tanto
+                de la base de datos como de la nube.
               </p>
             </div>
           </div>
 
           {/* Lista de archivos a eliminar */}
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 dark:border-[#1E293B] dark:bg-[#07090E]">
-            <p className="mb-2 text-xs font-medium text-slate-600 dark:text-[#94A3B8]">
-              Archivos afectados ({count}):
-            </p>
+            <p className="mb-2 text-xs font-medium text-slate-600 dark:text-[#94A3B8]">Archivos afectados ({count}):</p>
             <ul className="space-y-1.5">
               {previewDocs.map((d) => (
-                <li
-                  key={d.id}
-                  className="flex items-center gap-2 text-xs text-slate-800 dark:text-[#F8FAFC]"
-                >
+                <li key={d.id} className="flex items-center gap-2 text-xs text-slate-800 dark:text-[#F8FAFC]">
                   <FileText className="h-3.5 w-3.5 shrink-0 text-slate-400 dark:text-[#64748B]" />
                   <span className="truncate" title={d.name}>
                     {d.name}
@@ -206,17 +93,14 @@ export default function BulkDeleteModal({
                 </li>
               ))}
               {remainingCount > 0 && (
-                <li className="pt-1 text-xs font-semibold text-[#0284C7] dark:text-[#38BDF8]">
-                  + {remainingCount} más
-                </li>
+                <li className="pt-1 text-xs font-semibold text-[#0284C7] dark:text-[#38BDF8]">+ {remainingCount} más</li>
               )}
             </ul>
           </div>
 
           {sessionPassword ? (
             <p role="status" className="text-sm text-sky-700 dark:text-sky-300">
-              Autorización activa en esta pestaña. Confirma el borrado de los
-              elementos indicados.
+              Autorización activa en esta pestaña. Confirma el borrado de los elementos indicados.
             </p>
           ) : (
             <>
@@ -227,8 +111,7 @@ export default function BulkDeleteModal({
                   <span>Autorización obligatoria</span>
                 </div>
                 <p className="text-xs text-slate-500 dark:text-[#94A3B8]">
-                  Por seguridad, introduce tu Contraseña de Descarga para
-                  confirmar la eliminación:
+                  Por seguridad, introduce tu Contraseña de Descarga para confirmar la eliminación:
                 </p>
                 <div className="relative mt-2">
                   <input
@@ -247,16 +130,10 @@ export default function BulkDeleteModal({
                     type="button"
                     onClick={() => setShowPassword((v) => !v)}
                     disabled={busy}
-                    aria-label={
-                      showPassword ? "Ocultar contraseña" : "Mostrar contraseña"
-                    }
+                    aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
                     className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-slate-400 transition hover:bg-slate-200 hover:text-slate-700 disabled:opacity-50 dark:text-[#94A3B8] dark:hover:bg-[#111827] dark:hover:text-[#BAE6FD]"
                   >
-                    {showPassword ? (
-                      <EyeOff className="h-4 w-4" />
-                    ) : (
-                      <Eye className="h-4 w-4" />
-                    )}
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
                 </div>
               </div>
@@ -306,7 +183,5 @@ export default function BulkDeleteModal({
     </div>
   );
 
-  return typeof document !== "undefined"
-    ? createPortal(modalContent, document.body)
-    : modalContent;
+  return typeof document !== "undefined" ? createPortal(modalContent, document.body) : modalContent;
 }

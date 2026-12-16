@@ -1,0 +1,135 @@
+.shell {
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  min-height: 100svh;
+}
+.shell.folded {
+  grid-template-columns: minmax(0, 1fr);
+}
+.shell .bar {
+  grid-column: 1/-1;
+  padding: 16px 3%;
+  border-bottom: 1px solid var(--edge);
+  background: var(--surface);
+  gap: 10px;
+}
+.rail {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  background: var(--surface);
+  border-right: 1px solid var(--edge);
+  padding: 20px 12px;
+}
+.rail[hidden] {
+  display: none;
+}
+.rail small {
+  margin: 22px 12px 8px;
+}
+.rail button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+  color: var(--soft);
+}
+.rail button:hover,
+.shell button:not(.primary):hover,
+.panel button:not(.primary):hover {
+  background: var(--tint);
+  color: var(--aqua);
+}
+.desk {
+  padding: clamp(16px, 3vw, 55px);
+  min-width: 0;
+}
+.desk h1 {
+  font-size: clamp(1.8rem, 3vw, 2.7rem);
+  margin: 18px auto 20px 0;
+  overflow-wrap: anywhere;
+}
+.desk h2,
+.panel h2 {
+  font-size: 1.3rem;
+  margin: 20px 0 10px;
+}
+.tools {
+  gap: 10px;
+}
+body .panel,
+.catalog,
+.blank {
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  padding: 20px;
+  margin: 16px 0;
+  color: var(--text);
+  font-size: 0.92rem;
+  overflow-wrap: anywhere;
+}
+body dialog.panel {
+  margin: auto;
+  max-width: min(94vw, 500px);
+}
+dialog::backdrop {
+  background: #030913aa;
+  backdrop-filter: blur(6px);
+}
+.panel select {
+  font-family: Inter, sans-serif;
+}
+.panel form,
+.panel details {
+  margin-top: 14px;
+}
+.blank {
+  display: grid;
+  place-items: center;
+  padding: 6vh 12px;
+  text-align: center;
+  color: var(--soft);
+}
+.catalog {
+  overflow: auto;
+  padding: 6px 0;
+}
+.catalog table {
+  width: 100%;
+  text-align: left;
+  font-size: 0.86rem;
+}
+.catalog th,
+.catalog td {
+  padding: 15px 10px;
+  border-color: var(--edge);
+}
+.catalog th {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--soft);
+}
+.catalog tr + tr {
+  border-top: 1px solid var(--edge);
+}
+.catalog td button {
+  padding: 7px;
+  font-size: 0.8rem;
+}
+.catalog td div {
+  gap: 5px;
+}
+.catalog td:last-child > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.skeleton {
+  background: linear-gradient(80deg, var(--surface), var(--tint), var(--surface));
+  padding: 22px;
+  border-radius: 16px;
+}

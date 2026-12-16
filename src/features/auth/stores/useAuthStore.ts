@@ -1,76 +1,15 @@
-import type { Session, User } from "@supabase/supabase-js";
 import { create } from "zustand";
-import {
-  deriveAuthPassword,
-  deriveKey,
-  hexToBuffer,
-} from "../../../core/crypto/vaultCrypto";
+import { deriveAuthPassword } from "../../../core/crypto/vaultCrypto";
 import { clearSensitiveState } from "../../../shared/lib/sensitiveState";
 import { supabase } from "../../../shared/lib/supabase";
-
-interface AuthState {
-  user: User | null;
-  session: Session | null;
-  vaultKey: CryptoKey | null;
-  isAwaitingOtp: boolean;
-  otpEmail: string | null;
-  tempRegistrationPassword: string | null;
-  registrationExpiresAt: number | null;
-  authSuccessMessage: string | null;
-  isLoading: boolean;
-  error: string | null;
-}
-interface AuthActions {
-  signUp: (email: string, password: string) => Promise<void>;
-  signIn: (email: string, password: string) => Promise<void>;
-  verifySignUpOtp: (token: string) => Promise<boolean>;
-  resendSignUpOtp: () => Promise<boolean>;
-  cancelOtpFlow: () => void;
-  signOut: () => Promise<void>;
-  initSession: () => () => void;
-  clearAuthSuccessMessage: () => void;
-  clearError: () => void;
-  lockVaultInMemory: (reason?: string) => void;
-}
-export type AuthStore = AuthState & AuthActions;
-const initial: AuthState = {
-  user: null,
-  session: null,
-  vaultKey: null,
-  isAwaitingOtp: false,
-  otpEmail: null,
-  tempRegistrationPassword: null,
-  registrationExpiresAt: null,
-  authSuccessMessage: null,
-  isLoading: false,
-  error: null,
-};
+import { type AuthStore, initial, errorMessage, deriveVaultKey, existingAccount } from "./authModel";
+export type { AuthStore } from "./authModel";
 let operation = 0;
 let subscription: { unsubscribe: () => void } | null = null;
 let registrationTimer: ReturnType<typeof setTimeout> | undefined;
 function clearRegistrationTimer() {
   clearTimeout(registrationTimer);
   registrationTimer = undefined;
-}
-function errorMessage(cause: unknown): string {
-  return cause instanceof Error
-    ? cause.message
-    : "No se pudo completar la autenticación.";
-}
-async function deriveVaultKey(
-  userId: string,
-  password: string,
-): Promise<CryptoKey> {
-  const { data, error } = await supabase
-    .from("profiles")
-    .select("vault_salt")
-    .eq("id", userId)
-    .single();
-  if (error || !data)
-    throw new Error(
-      "No se pudo cargar la configuración de cifrado. Comprueba las migraciones del backend.",
-    );
-  return deriveKey(password, new Uint8Array(hexToBuffer(data.vault_salt)));
 }
 export const useAuthStore = create<AuthStore>()((set, get) => ({
   ...initial,
@@ -80,8 +19,7 @@ export const useAuthStore = create<AuthStore>()((set, get) => ({
     clearRegistrationTimer();
     set({ ...initial, isLoading: true });
     try {
-      if (password.length < 15 || password.length > 1024)
-        throw new Error("Usa una contraseña de entre 15 y 1024 caracteres.");
+      if (password.length < 15 || password.length > 1024) throw new Error("Usa una contraseña de entre 15 y 1024 caracteres.");
       const authPassword = await deriveAuthPassword(email, password);
       if (current !== operation) return;
       const { data, error } = await supabase.auth.signUp({
@@ -89,6 +27,10 @@ export const useAuthStore = create<AuthStore>()((set, get) => ({
         password: authPassword,
       });
       if (current !== operation) return;
+      if (!data?.session && existingAccount(error, data?.user)) {
+        set({ ...initial, error: "Ya existe una cuenta con este correo. Inicia sesión con tu contraseña maestra." });
+        return "existing" as const;
+      }
       if (error) throw error;
       if (!data.user) throw new Error("No se pudo crear la cuenta.");
       if (!data.session) {
@@ -109,22 +51,19 @@ export const useAuthStore = create<AuthStore>()((set, get) => ({
         );
         return;
       }
-      const vaultKey = await deriveVaultKey(data.user.id, password);
-      if (current === operation)
-        set({ ...initial, user: data.user, session: data.session, vaultKey });
+      const vaultKey = await deriveVaultKey(data.user, password);
+      if (current === operation) set({ ...initial, user: data.user, session: data.session, vaultKey });
     } catch (cause) {
-      if (current === operation)
-        set({ ...initial, error: errorMessage(cause) });
+      if (current === operation) set({ ...initial, error: errorMessage(cause) });
     }
   },
-  signIn: async (email, password) => {
+  signIn: async (email, password, otp) => {
     const current = ++operation;
     clearSensitiveState();
     clearRegistrationTimer();
     set({ ...initial, isLoading: true });
     try {
-      if (!password || password.length > 1024)
-        throw new Error("Contraseña inválida.");
+      if (!password || password.length > 1024) throw new Error("Contraseña inválida.");
       const authPassword = await deriveAuthPassword(email, password);
       if (current !== operation) return;
       // Never retry with the original passphrase, including on transient Auth failures.
@@ -134,14 +73,19 @@ export const useAuthStore = create<AuthStore>()((set, get) => ({
       });
       if (current !== operation) return;
       if (error) throw error;
-      if (!data.user || !data.session)
-        throw new Error("No se recibió una sesión válida.");
-      const vaultKey = await deriveVaultKey(data.user.id, password);
-      if (current === operation)
-        set({ ...initial, user: data.user, session: data.session, vaultKey });
+      if (!data.user || !data.session) throw new Error("No se recibió una sesión válida.");
+      const factor = data.user.factors?.find((f) => f.factor_type === "totp" && f.status === "verified");
+      if (factor) {
+        if (!otp) throw Error("Introduce el código de tu autenticador.");
+        const res = await supabase.auth.mfa.challengeAndVerify({ factorId: factor.id, code: otp });
+        if (res.error) throw Error("Código TOTP inválido.");
+        data.session = res.data;
+      }
+      if (current !== operation) return;
+      const vaultKey = await deriveVaultKey(data.user, password);
+      if (current === operation) set({ ...initial, user: data.user, session: data.session, vaultKey });
     } catch (cause) {
-      if (current === operation)
-        set({ ...initial, error: errorMessage(cause) });
+      if (current === operation) set({ ...initial, error: errorMessage(cause) });
     }
   },
   verifySignUpOtp: async (token) => {
@@ -159,13 +103,10 @@ export const useAuthStore = create<AuthStore>()((set, get) => ({
         type: "signup",
       });
       if (current !== operation) return false;
-      if (error || !data.user || !data.session)
-        throw new Error("Código inválido o expirado.");
+      if (error || !data.user || !data.session) throw new Error("Código inválido o expirado.");
       const vaultKey =
-        tempRegistrationPassword &&
-        registrationExpiresAt &&
-        registrationExpiresAt > Date.now()
-          ? await deriveVaultKey(data.user.id, tempRegistrationPassword)
+        tempRegistrationPassword && registrationExpiresAt && registrationExpiresAt > Date.now()
+          ? await deriveVaultKey(data.user, tempRegistrationPassword)
           : null;
       if (current !== operation) return false;
       clearRegistrationTimer();
@@ -174,14 +115,11 @@ export const useAuthStore = create<AuthStore>()((set, get) => ({
         user: data.user,
         session: data.session,
         vaultKey,
-        authSuccessMessage: vaultKey
-          ? null
-          : "Cuenta confirmada. Introduce tu contraseña para abrir la bóveda.",
+        authSuccessMessage: vaultKey ? null : "Cuenta confirmada. Introduce tu contraseña para abrir la bóveda.",
       });
       return true;
     } catch (cause) {
-      if (current === operation)
-        set({ isLoading: false, error: errorMessage(cause) });
+      if (current === operation) set({ isLoading: false, error: errorMessage(cause) });
       return false;
     }
   },
@@ -216,8 +154,7 @@ export const useAuthStore = create<AuthStore>()((set, get) => ({
       if (current === operation)
         set({
           ...initial,
-          error:
-            "La bóveda se bloqueó, pero no se pudo revocar la sesión remota. Reintenta el cierre de sesión.",
+          error: "La bóveda se bloqueó, pero no se pudo revocar la sesión remota. Reintenta el cierre de sesión.",
         });
     }
   },
@@ -225,10 +162,7 @@ export const useAuthStore = create<AuthStore>()((set, get) => ({
     subscription?.unsubscribe();
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       const previous = get().user?.id;
-      if (
-        event === "SIGNED_OUT" ||
-        (previous && previous !== session?.user.id)
-      ) {
+      if (event === "SIGNED_OUT" || (previous && previous !== session?.user.id)) {
         ++operation;
         clearSensitiveState();
         clearRegistrationTimer();
@@ -257,9 +191,7 @@ export const useAuthStore = create<AuthStore>()((set, get) => ({
       registrationExpiresAt: null,
       isLoading: false,
       error: null,
-      authSuccessMessage:
-        reason ??
-        "La bóveda se bloqueó por inactividad. Introduce tu contraseña para continuar.",
+      authSuccessMessage: reason ?? "La bóveda se bloqueó por inactividad. Introduce tu contraseña para continuar.",
     });
   },
 }));

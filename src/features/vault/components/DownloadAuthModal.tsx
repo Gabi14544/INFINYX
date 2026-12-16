@@ -1,277 +1,29 @@
-import { useEffect, useState } from "react";
-import type { FormEvent } from "react";
-import {
-  AlertTriangle,
-  Eye,
-  EyeOff,
-  KeyRound,
-  Loader2,
-  ShieldCheck,
-  X,
-} from "lucide-react";
-import {
-  deriveKey,
-  encryptBuffer,
-  decryptBuffer,
-  hexToBuffer,
-} from "../../../core/crypto/vaultCrypto";
-import { supabase } from "../../../shared/lib/supabase";
-import { vaultAccess } from "../../../shared/lib/vaultAccess";
-import { sensitiveGeneration } from "../../../shared/lib/sensitiveState";
-import { useAuthStore } from "../../auth/stores/useAuthStore";
-import { useDownloadAuthStore } from "../stores/useDownloadAuthStore";
+import Modal from "../../../shared/components/Modal";
+import { AlertTriangle, Eye, EyeOff, KeyRound, Loader2, ShieldCheck, X } from "lucide-react";
 
-interface DownloadAuthModalProps {
-  open: boolean;
-  onClose: () => void;
-  intent?: "create" | "authorize";
-  onCreated?: () => void;
-  onRequestSetup?: () => void;
-  /** El servidor validó la contraseña, guardada temporalmente en RAM. */
-  onAuthenticated?: () => void;
-}
-
-type ModalMode =
-  "loading" | "create" | "enter" | "missing" | "configured" | "error";
-
-const MIN_PASSWORD_LENGTH = 15;
-
-export default function DownloadAuthModal({
-  open,
-  onClose,
-  onAuthenticated,
-  intent = "authorize",
-  onCreated,
-  onRequestSetup,
-}: DownloadAuthModalProps) {
-  const user = useAuthStore((s) => s.user);
-  const setDownloadSessionPassword = useDownloadAuthStore(
-    (s) => s.setDownloadSessionPassword,
-  );
-
-  const [mode, setMode] = useState<ModalMode>("loading");
-  const [password, setPassword] = useState("");
-  const [confirm, setConfirm] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  // Cada apertura: estado limpio + consulta del verificador existente.
-  useEffect(() => {
-    if (!open) return;
-
-    let cancelled = false;
-
-    const resolveMode = async () => {
-      setPassword("");
-      setConfirm("");
-      setShowPassword(false);
-      setBusy(false);
-      setError(null);
-      setMode("loading");
-
-      try {
-        const activeUser =
-          user ??
-          useAuthStore.getState().user ??
-          useAuthStore.getState().session?.user ??
-          null;
-        if (!activeUser) {
-          if (!cancelled) {
-            setError("No hay un usuario autenticado en la sesión actual.");
-            setMode("error");
-          }
-          return;
-        }
-
-        const { configured } = await vaultAccess<{ configured: boolean }>(
-          "status",
-        );
-        if (cancelled) return;
-        setMode(
-          intent === "create"
-            ? configured
-              ? "configured"
-              : "create"
-            : configured
-              ? "enter"
-              : "missing",
-        );
-      } catch (cause) {
-        if (cancelled) return;
-        setError(
-          cause instanceof Error && cause.message.length > 0
-            ? cause.message
-            : "No se pudo consultar el estado de la contraseña de descarga.",
-        );
-        // Ante un error de consulta se bloquea la configuración.
-        setMode("error");
-      }
-    };
-
-    void resolveMode();
-    return () => {
-      cancelled = true;
-    };
-  }, [open, user, intent]);
-
-  if (!open) return null;
-
-  const handleCreate = async (e: FormEvent) => {
-    e.preventDefault();
-    setError(null);
-
-    if (password.length < MIN_PASSWORD_LENGTH) {
-      setError(
-        `La contraseña debe tener al menos ${MIN_PASSWORD_LENGTH} caracteres.`,
-      );
-      return;
-    }
-    if (password !== confirm) {
-      setError("La confirmación no coincide con la contraseña.");
-      return;
-    }
-
-    const activeUser =
-      user ??
-      useAuthStore.getState().user ??
-      useAuthStore.getState().session?.user ??
-      null;
-    if (!activeUser) {
-      setError("No hay un usuario autenticado en la sesión actual.");
-      return;
-    }
-
-    setBusy(true);
-    try {
-      const generation = sensitiveGeneration();
-      const activeKey = useAuthStore.getState().vaultKey;
-      if (!activeKey) throw new Error("La bóveda está bloqueada.");
-      const { data, error: profileError } = await supabase
-        .from("profiles")
-        .select("vault_salt")
-        .eq("id", activeUser.id)
-        .single();
-      if (profileError || !data)
-        throw new Error("No se pudo comprobar la configuración de la bóveda.");
-      const candidateKey = await deriveKey(
-        password,
-        new Uint8Array(hexToBuffer(data.vault_salt)),
-      );
-      const context = {
-        userId: activeUser.id,
-        documentId: crypto.randomUUID(),
-        versionNumber: 1,
-      };
-      const probe = await encryptBuffer(
-        crypto.getRandomValues(new Uint8Array(32)).buffer,
-        activeKey,
-        context,
-      );
-      let reusesMaster = false;
-      try {
-        await decryptBuffer(
-          probe.cipherBuffer,
-          candidateKey,
-          probe.iv,
-          context,
-        );
-        reusesMaster = true;
-      } catch {
-        /* Different key: desired. */
-      }
-      if (reusesMaster)
-        throw new Error(
-          "La contraseña de descarga debe ser distinta de tu contraseña maestra.",
-        );
-      if (generation !== sensitiveGeneration()) return;
-      await vaultAccess("setup", password);
-      if (generation !== sensitiveGeneration()) return;
-      // Setup never authorizes an operation implicitly. The first operation asks once.
-      setPassword("");
-      setConfirm("");
-      onCreated?.();
-    } catch (cause) {
-      setError(
-        cause instanceof Error && cause.message.length > 0
-          ? cause.message
-          : "No se pudo crear la contraseña de descarga.",
-      );
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleEnter = async (e: FormEvent) => {
-    e.preventDefault();
-    setError(null);
-
-    if (password.length === 0) {
-      setError("Introduce tu contraseña de descarga.");
-      return;
-    }
-
-    const activeUser =
-      user ??
-      useAuthStore.getState().user ??
-      useAuthStore.getState().session?.user ??
-      null;
-    if (!activeUser) {
-      setError("No hay un usuario autenticado en la sesión actual.");
-      return;
-    }
-
-    setBusy(true);
-    try {
-      const generation = sensitiveGeneration();
-      await vaultAccess("verify", password);
-      if (generation !== sensitiveGeneration()) return;
-
-      setDownloadSessionPassword(password);
-      setPassword("");
-      setConfirm("");
-      onAuthenticated?.();
-    } catch (cause) {
-      setError(
-        cause instanceof Error && cause.message.length > 0
-          ? cause.message
-          : "No se pudo verificar la contraseña de descarga.",
-      );
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const isCreate = mode === "create";
-  const close = () => {
-    setPassword("");
-    setConfirm("");
-    setShowPassword(false);
-    onClose();
-  };
-  const title =
-    mode === "loading"
-      ? "Verificando seguridad…"
-      : mode === "create"
-        ? "Crear contraseña de descarga y eliminación"
-        : mode === "missing"
-          ? "Primero crea tu contraseña"
-          : mode === "configured"
-            ? "Contraseña ya configurada"
-            : mode === "error"
-              ? "No se pudo consultar la configuración"
-              : "Autorizar descarga y eliminación";
-
+import { useDownloadAuthModal, MIN_PASSWORD_LENGTH, type DownloadAuthModalProps } from "./useDownloadAuthModal";
+export default function DownloadAuthModal(props: DownloadAuthModalProps) {
+  const vm = useDownloadAuthModal(props);
+  if (!vm) return null;
+  const {
+    onRequestSetup,
+    mode,
+    confirm,
+    setConfirm,
+    handleCreate,
+    handleEnter,
+    isCreate,
+    close,
+    title,
+    password,
+    setPassword,
+    showPassword,
+    setShowPassword,
+    busy,
+    error,
+  } = vm;
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={title}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs dark:bg-black/80"
-      onClick={() => {
-        if (!busy) close();
-      }}
-    >
+    <Modal dismissBackdrop title={title} close={close} busy={busy} className="auth-overlay">
       <div
         className="flex max-h-[90vh] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl ring-1 ring-sky-500/10 transition-colors dark:border-[#1E293B] dark:bg-[#0D111A] dark:text-[#F8FAFC] dark:shadow-black/80 dark:ring-[#38BDF8]/15"
         onClick={(e) => e.stopPropagation()}
@@ -282,9 +34,7 @@ export default function DownloadAuthModal({
               <KeyRound className="h-5 w-5" />
             </span>
             <div>
-              <h3 className="text-lg font-semibold text-slate-900 dark:text-[#F8FAFC]">
-                {title}
-              </h3>
+              <h3 className="text-lg font-semibold text-slate-900 dark:text-[#F8FAFC]">{title}</h3>
               <p className="text-xs text-slate-500 dark:text-[#94A3B8]">
                 {isCreate
                   ? "Usa una contraseña diferente de la maestra: se verificará en el servidor"
@@ -309,14 +59,9 @@ export default function DownloadAuthModal({
               <Loader2 className="h-5 w-5 animate-spin text-[#0284C7] dark:text-[#38BDF8]" />
               Consultando credenciales de autorización…
             </div>
-          ) : mode === "missing" ||
-            mode === "configured" ||
-            mode === "error" ? (
+          ) : mode === "missing" || mode === "configured" || mode === "error" ? (
             <div className="space-y-4">
-              <p
-                role={mode === "error" ? "alert" : "status"}
-                className="text-sm"
-              >
+              <p role={mode === "error" ? "alert" : "status"} className="text-sm">
                 {mode === "missing"
                   ? "Usa el botón “Crear contraseña de descarga y eliminación” del panel antes de descargar o eliminar."
                   : mode === "configured"
@@ -335,19 +80,12 @@ export default function DownloadAuthModal({
                   Ir a crear contraseña
                 </button>
               )}
-              <button
-                type="button"
-                onClick={close}
-                className="rounded-lg border p-3 text-sm"
-              >
+              <button type="button" onClick={close} className="rounded-lg border p-3 text-sm">
                 Cerrar
               </button>
             </div>
           ) : (
-            <form
-              onSubmit={isCreate ? handleCreate : handleEnter}
-              className="space-y-4"
-            >
+            <form onSubmit={isCreate ? handleCreate : handleEnter} className="space-y-4">
               <p className="flex items-start gap-2.5 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-3 text-xs leading-relaxed text-slate-600 dark:border-[#1E293B] dark:bg-[#07090E] dark:text-[#94A3B8]">
                 <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#0284C7] dark:text-[#38BDF8]" />
                 {isCreate
@@ -356,13 +94,8 @@ export default function DownloadAuthModal({
               </p>
 
               <div className="space-y-1.5">
-                <label
-                  htmlFor="download-password"
-                  className="text-sm font-medium text-slate-700 dark:text-[#F8FAFC]"
-                >
-                  {isCreate
-                    ? "Nueva contraseña de descarga y eliminación"
-                    : "Contraseña de descarga y eliminación"}
+                <label htmlFor="download-password" className="text-sm font-medium text-slate-700 dark:text-[#F8FAFC]">
+                  {isCreate ? "Nueva contraseña de descarga y eliminación" : "Contraseña de descarga y eliminación"}
                 </label>
                 <div className="relative">
                   <input
@@ -371,14 +104,8 @@ export default function DownloadAuthModal({
                     required
                     maxLength={1024}
                     minLength={isCreate ? MIN_PASSWORD_LENGTH : 1}
-                    autoComplete={
-                      isCreate ? "new-password" : "current-password"
-                    }
-                    placeholder={
-                      isCreate
-                        ? `Mínimo ${MIN_PASSWORD_LENGTH} caracteres`
-                        : "Tu contraseña de descarga"
-                    }
+                    autoComplete={isCreate ? "new-password" : "current-password"}
+                    placeholder={isCreate ? `Mínimo ${MIN_PASSWORD_LENGTH} caracteres` : "Tu contraseña de descarga"}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     disabled={busy}
@@ -389,26 +116,17 @@ export default function DownloadAuthModal({
                     type="button"
                     onClick={() => setShowPassword((v) => !v)}
                     disabled={busy}
-                    aria-label={
-                      showPassword ? "Ocultar contraseña" : "Mostrar contraseña"
-                    }
+                    aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
                     className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-slate-400 transition hover:bg-slate-200 hover:text-slate-700 disabled:opacity-50 dark:text-[#94A3B8] dark:hover:bg-[#111827] dark:hover:text-[#BAE6FD]"
                   >
-                    {showPassword ? (
-                      <EyeOff className="h-4 w-4" />
-                    ) : (
-                      <Eye className="h-4 w-4" />
-                    )}
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
                 </div>
               </div>
 
               {isCreate && (
                 <div className="space-y-1.5">
-                  <label
-                    htmlFor="download-password-confirm"
-                    className="text-sm font-medium text-slate-700 dark:text-[#F8FAFC]"
-                  >
+                  <label htmlFor="download-password-confirm" className="text-sm font-medium text-slate-700 dark:text-[#F8FAFC]">
                     Confirmar contraseña
                   </label>
                   <input
@@ -446,11 +164,7 @@ export default function DownloadAuthModal({
                 </button>
                 <button
                   type="submit"
-                  disabled={
-                    busy ||
-                    password.length === 0 ||
-                    (isCreate && confirm.length === 0)
-                  }
+                  disabled={busy || password.length === 0 || (isCreate && confirm.length === 0)}
                   className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-[#0284C7] via-[#0EA5E9] to-[#38BDF8] px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-sky-500/20 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50 dark:text-[#07090E]"
                 >
                   {busy ? (
@@ -470,6 +184,6 @@ export default function DownloadAuthModal({
           )}
         </div>
       </div>
-    </div>
+    </Modal>
   );
 }

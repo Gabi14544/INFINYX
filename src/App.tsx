@@ -4,7 +4,14 @@ import VaultDashboard from "./features/vault/components/VaultDashboard";
 import { useAuthStore } from "./features/auth/stores/useAuthStore";
 
 /** Tiempo máximo de inactividad antes de purgar la clave en memoria (10 minutos). */
-const INACTIVITY_TIMEOUT_MS = 10 * 60 * 1000;
+const INACTIVITY_TIMEOUT_MS = timeout();
+function timeout() {
+  try {
+    const t = Number(localStorage.getItem("lockMinutes"));
+    if ([1, 3, 5, 10].includes(t)) return t * 60000;
+  } catch {}
+  return 600000;
+}
 
 /**
  * App.tsx
@@ -57,13 +64,7 @@ export default function App() {
     window.addEventListener("focus", checkDeadline);
     document.addEventListener("visibilitychange", checkDeadline);
 
-    const events = [
-      "mousemove",
-      "mousedown",
-      "keydown",
-      "touchstart",
-      "scroll",
-    ] as const;
+    const events = ["mousemove", "mousedown", "keydown", "touchstart", "scroll"] as const;
     for (const evt of events) {
       window.addEventListener(evt, resetTimer, { passive: true });
     }

@@ -1,0 +1,105 @@
+@media (max-width: 900px) {
+  .shell,
+  body .login,
+  .site .hero,
+  .site .steps {
+    display: block;
+  }
+  .site nav,
+  .rail small {
+    display: none;
+  }
+  .orb {
+    max-width: 390px;
+    margin: 18px auto;
+  }
+  .site .steps article,
+  .login aside {
+    margin-bottom: 14px;
+  }
+  body .login {
+    padding: 34px 5%;
+  }
+  body .login h1 {
+    font-size: 2.3rem;
+  }
+  .rail {
+    flex-direction: row;
+    overflow: auto;
+    padding: 8px;
+  }
+  .rail button {
+    white-space: nowrap;
+  }
+  .shell .bar {
+    gap: 6px;
+  }
+  .bar button {
+    padding: 8px;
+  }
+  .bar .brand {
+    width: 100%;
+  }
+}
+@media (max-width: 1250px) {
+  .catalog table,
+  .catalog td {
+    display: block;
+    border: 0;
+  }
+  .catalog thead {
+    display: none;
+  }
+  .catalog tbody {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 335px), 1fr));
+  }
+  .catalog tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    border: 1px solid var(--edge);
+    padding: 8px;
+    min-width: 0;
+  }
+  .catalog td:nth-child(2) {
+    max-width: 82%;
+    flex: 1;
+  }
+  .catalog td:nth-child(4) {
+    display: none;
+  }
+  .catalog td:last-child {
+    width: 100%;
+  }
+}
+.cards table,
+.cards td {
+  display: block;
+  border: 0;
+}
+.cards thead {
+  display: none;
+}
+.cards tbody {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
+}
+.cards tr {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  border: 1px solid var(--edge);
+  padding: 8px;
+  min-width: 0;
+}
+.cards td:nth-child(2) {
+  max-width: 82%;
+  flex: 1;
+}
+.cards td:nth-child(4) {
+  display: none;
+}
+.cards td:last-child {
+  width: 100%;
+}

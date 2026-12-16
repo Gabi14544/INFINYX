@@ -1,441 +1,189 @@
-import { useEffect, useRef, useState } from "react";
-import type { ChangeEvent, ClipboardEvent, FormEvent } from "react";
-import {
-  AlertTriangle,
-  ArrowLeft,
-  Check,
-  KeyRound,
-  Eye,
-  EyeOff,
-  Loader2,
-  Lock,
-  RefreshCw,
-  ShieldCheck,
-} from "lucide-react";
-import HexaMugenLogo from "../../../shared/components/HexaMugenLogo";
-import ThemeToggle from "../../../shared/components/ThemeToggle";
+import Backup from "../../security/Backup";
+import ChangeKeys from "../../security/ChangeKeys";
+import { useState } from "react";
 import { useAuthStore } from "../stores/useAuthStore";
-
-type Tab = "login" | "register";
-
+import ThemeToggle from "../../../shared/components/ThemeToggle";
 export default function AuthCard() {
-  const [tab, setTab] = useState<Tab>("login");
-  const [email, setEmail] = useState(
-    () => useAuthStore.getState().user?.email ?? "",
-  );
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-
-  // Estado local para el flujo OTP
-  const [otpCode, setOtpCode] = useState("");
-  const [isResending, setIsResending] = useState(false);
-  const [resendSuccess, setResendSuccess] = useState(false);
-  const otpInputRef = useRef<HTMLInputElement>(null);
-
-  const {
-    user,
-    signIn,
-    signUp,
-    verifySignUpOtp,
-    resendSignUpOtp,
-    cancelOtpFlow,
-    isAwaitingOtp,
-    otpEmail,
-    isLoading,
-    error,
-    authSuccessMessage,
-    clearAuthSuccessMessage,
-    clearError,
-  } = useAuthStore();
-
-  useEffect(() => {
-    if (isAwaitingOtp) {
-      otpInputRef.current?.focus();
-    }
-  }, [isAwaitingOtp]);
-
-  useEffect(() => {
-    if (authSuccessMessage) {
-      queueMicrotask(() => {
-        setTab("login");
-        const targetEmail = user?.email || otpEmail;
-        if (targetEmail) {
-          setEmail(targetEmail);
-        }
-      });
-    }
-  }, [authSuccessMessage, user?.email, otpEmail]);
-
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    clearError();
-    clearAuthSuccessMessage();
-    if (tab === "login") {
-      await signIn(email.trim(), password);
-    } else {
-      await signUp(email.trim(), password);
-    }
-    setPassword("");
-  };
-
-  const handleVerifyOtp = async (e: FormEvent) => {
-    e.preventDefault();
-    if (otpCode.length < 6) return;
-    clearError();
-    await verifySignUpOtp(otpCode);
-  };
-
-  const handleOtpChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const val = e.target.value.replace(/\D/g, "").slice(0, 8);
-    setOtpCode(val);
-    if (error) clearError();
-  };
-
-  const handleOtpPaste = (e: ClipboardEvent<HTMLInputElement>) => {
-    e.preventDefault();
-    const pasted = e.clipboardData.getData("text");
-    const val = pasted.replace(/\D/g, "").slice(0, 8);
-    if (val) {
-      setOtpCode(val);
-      if (error) clearError();
-    }
-  };
-
-  const handleResendOtp = async () => {
-    if (isResending || isLoading) return;
-    setIsResending(true);
-    setResendSuccess(false);
-    clearError();
-    const success = await resendSignUpOtp();
-    setIsResending(false);
-    if (success) {
-      setResendSuccess(true);
-      window.setTimeout(() => setResendSuccess(false), 5000);
-    }
-  };
-
-  const handleCancelOtp = () => {
-    cancelOtpFlow();
-    setOtpCode("");
-    setResendSuccess(false);
-    clearError();
-    clearAuthSuccessMessage();
-  };
-
-  const switchTab = (next: Tab) => {
-    setPassword("");
-    setTab(next);
-    clearError();
-    clearAuthSuccessMessage();
-  };
-
+  const auth = useAuthStore();
+  const [register, tab] = useState(new URLSearchParams(location.search).has("registro"));
+  const [email, setEmail] = useState(auth.user?.email ?? "");
+  const [password, pass] = useState("");
+  const [otp, code] = useState("");
+  const [factor, totp] = useState("");
+  const [visible, show] = useState(false);
+  const [resent, notify] = useState(false);
+  const waiting = auth.isAwaitingOtp;
+  function selectTab(create: boolean) {
+    tab(create);
+    const url = new URL(location.href);
+    if (create) url.searchParams.set("registro", "");
+    else url.searchParams.delete("registro");
+    history.replaceState(history.state, "", url);
+    show(false);
+    pass("");
+    totp("");
+    code("");
+    notify(false);
+  }
+  const strength = Math.min(4, Math.floor(password.length / 6) + Number(/\d/.test(password) && /[^a-z0-9]/i.test(password)));
   return (
-    <div className="relative flex min-h-screen items-center justify-center bg-[#F8FAFC] px-4 py-10 text-[#0F172A] transition-colors dark:bg-[#07090E] dark:text-[#F8FAFC]">
-      {/* Selector flotante de modo claro / modo oscuro */}
-      <div className="fixed right-4 top-4 z-20 sm:right-6 sm:top-6">
+    <main className="login">
+      <aside>
+        <a className="brand" href="/">
+          <img width="42" src="/favicon.svg" alt="" />
+          INFINYX
+        </a>
+        <h1>
+          Privado desde
+          <br />
+          <em>el origen.</em>
+        </h1>
+        <p>El contenido se cifra en tu dispositivo. La clave de la bóveda se usa en la memoria de esta pestaña.</p>
+      </aside>
+      <div className="fixed right-5 top-5">
         <ThemeToggle />
       </div>
-
-      <div className="w-full max-w-md">
-        {/* Cabecera de marca institucional INFINYX */}
-        <div className="mb-8 flex flex-col items-center text-center">
-          <div className="flex h-12 w-16 items-center justify-center rounded-xl border border-sky-500/30 bg-white shadow-md transition-colors dark:border-[#38BDF8]/30 dark:bg-[#0D111A] dark:shadow-[0_0_20px_rgba(56,189,248,0.15)]">
-            <HexaMugenLogo className="h-10 w-14" />
-          </div>
-          <h1 className="mt-3 text-xl font-bold tracking-wider text-[#0F172A] dark:text-[#F8FAFC]">
-            INFINYX
-          </h1>
-          <p className="mt-1 text-xs font-medium uppercase tracking-widest text-[#0284C7] dark:text-[#38BDF8]">
-            Bóveda de Seguridad
-          </p>
-        </div>
-
-        {/* Tarjeta principal */}
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl ring-1 ring-sky-500/10 transition-colors dark:border-[#1E293B] dark:bg-[#0D111A]/95 dark:shadow-[0_20px_60px_rgba(0,0,0,0.75)] dark:ring-[#38BDF8]/10">
-          {isAwaitingOtp ? (
-            /* Vista de Verificación OTP de 6 dígitos */
-            <form onSubmit={handleVerifyOtp} className="space-y-5 p-6 sm:p-8">
-              <div>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-xs font-medium uppercase tracking-wider text-sky-700 dark:border-[#38BDF8]/30 dark:bg-[#38BDF8]/10 dark:text-[#BAE6FD]">
-                  <ShieldCheck className="h-3.5 w-3.5 text-[#0284C7] dark:text-[#38BDF8]" />
-                  Autenticación Multifactor
-                </span>
-                <h2 className="mt-2 text-xl font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
-                  Verificación OTP de 6 dígitos
-                </h2>
-                <p className="mt-1 text-sm text-slate-500 dark:text-[#94A3B8]">
-                  Introduce el código temporal enviado a{" "}
-                  <strong className="text-[#0F172A] dark:text-[#F8FAFC]">
-                    {otpEmail}
-                  </strong>
-                </p>
-              </div>
-
-              {error && (
-                <div
-                  role="alert"
-                  className="flex items-start gap-2.5 rounded-lg border border-red-500/30 bg-red-50 px-3.5 py-3 text-sm text-red-700 dark:bg-red-500/10 dark:text-red-200"
-                >
-                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-500 dark:text-red-400" />
-                  <span className="break-words">{error}</span>
-                </div>
-              )}
-
-              {resendSuccess && !error && (
-                <div
-                  role="status"
-                  className="flex items-start gap-2.5 rounded-lg border border-sky-500/30 bg-sky-50 px-3.5 py-3 text-sm text-sky-800 dark:bg-[#0284C7]/15 dark:text-[#BAE6FD]"
-                >
-                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#0284C7] dark:text-[#38BDF8]" />
-                  <span className="break-words">
-                    Se ha enviado un nuevo código de verificación a tu correo
-                    institucional.
-                  </span>
-                </div>
-              )}
-
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="auth-otp"
-                  className="block text-center text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-[#94A3B8]"
-                >
-                  Código de verificación
-                </label>
+      <div>
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            auth.clearError();
+            if (waiting) {
+              if (await auth.verifySignUpOtp(otp)) selectTab(false);
+              code("");
+              return;
+            }
+            if (register) {
+              const normalized = email.trim().toLowerCase();
+              setEmail(normalized);
+              notify(false);
+              if ((await auth.signUp(normalized, password)) === "existing") selectTab(false);
+            } else await auth.signIn(email, password, factor);
+            pass("");
+            totp("");
+          }}
+        >
+          <small>INFINYX / ACCESO</small>
+          <h2>
+            {waiting
+              ? "Confirma tu correo"
+              : register
+                ? "Crea tu bóveda"
+                : auth.user
+                  ? "Desbloquea tu bóveda"
+                  : "Acceso a la bóveda"}
+          </h2>
+          {waiting ? (
+            <>
+              <p>Introduce el código de confirmación de {auth.otpEmail}. Si tu cuenta ya está activa, inicia sesión.</p>
+              <label>
+                Código de confirmación
                 <input
-                  ref={otpInputRef}
-                  id="auth-otp"
-                  type="text"
+                  required
                   inputMode="numeric"
-                  pattern="[0-9]*"
                   autoComplete="one-time-code"
-                  maxLength={8}
-                  placeholder="000000"
-                  value={otpCode}
-                  onChange={handleOtpChange}
-                  onPaste={handleOtpPaste}
-                  disabled={isLoading || isResending}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-center font-mono text-3xl font-bold tracking-[0.4em] text-[#0284C7] placeholder:text-slate-300 outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 disabled:opacity-60 dark:border-[#1E293B] dark:bg-[#07090E] dark:text-[#BAE6FD] dark:placeholder:text-slate-600 dark:focus:border-[#38BDF8] dark:focus:ring-[#38BDF8]/20"
+                  pattern="[0-9]{6,8}"
+                  value={otp}
+                  onChange={(e) => code(e.target.value.replace(/\D/g, "").slice(0, 8))}
                 />
-              </div>
-
-              <button
-                type="submit"
-                disabled={isLoading || isResending || otpCode.length < 6}
-                className="flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-[#0284C7] via-[#0EA5E9] to-[#38BDF8] px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-sky-500/20 transition hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-[#38BDF8]/50 disabled:cursor-not-allowed disabled:opacity-60 dark:text-[#07090E]"
-              >
-                {isLoading ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin text-white dark:text-[#07090E]" />
-                    Verificando…
-                  </>
-                ) : (
-                  <>
-                    <ShieldCheck className="h-4 w-4 text-white dark:text-[#07090E]" />
-                    Verificar y entrar a la bóveda
-                  </>
-                )}
+              </label>
+              <button type="button" onClick={async () => notify(await auth.resendSignUpOtp())}>
+                Reenviar código
               </button>
-
-              <div className="flex flex-col items-center gap-2.5 pt-1 text-center">
-                <button
-                  type="button"
-                  onClick={handleResendOtp}
-                  disabled={isLoading || isResending}
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[#0284C7] transition hover:text-sky-700 disabled:opacity-50 dark:text-[#38BDF8] dark:hover:text-[#BAE6FD]"
-                >
-                  {isResending ? (
-                    <>
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      Reenviando…
-                    </>
-                  ) : (
-                    <>
-                      <RefreshCw className="h-3.5 w-3.5" />
-                      ¿No recibiste el código? Reenviar
-                    </>
-                  )}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleCancelOtp}
-                  disabled={isLoading || isResending}
-                  className="inline-flex items-center gap-1.5 text-xs text-slate-500 transition hover:text-slate-900 disabled:opacity-50 dark:text-[#94A3B8] dark:hover:text-[#F8FAFC]"
-                >
-                  <ArrowLeft className="h-3.5 w-3.5" />
-                  Volver / Cambiar correo
-                </button>
-              </div>
-
-              <p className="flex items-center justify-center gap-1.5 text-center text-xs text-slate-500 dark:text-[#94A3B8]">
-                <Lock className="h-3.5 w-3.5 text-[#0284C7] dark:text-[#38BDF8]" />
-                Cifrado de extremo a extremo
-              </p>
-            </form>
+              <button type="button" onClick={() => auth.cancelOtpFlow()}>
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  auth.cancelOtpFlow();
+                  selectTab(false);
+                }}
+              >
+                Ya tengo cuenta. Iniciar sesión
+              </button>
+              {resent && <p role="status">Correo reenviado</p>}
+            </>
           ) : (
             <>
-              {/* Selector de pestañas Iniciar Sesión / Crear Cuenta */}
-              <div
-                role="tablist"
-                aria-label="Modo de autenticación"
-                className="grid grid-cols-2 border-b border-slate-200 bg-slate-100/80 p-1.5 dark:border-[#1E293B] dark:bg-[#07090E]/80"
-              >
-                {(
-                  [
-                    { id: "login", label: "Iniciar Sesión" },
-                    { id: "register", label: "Crear Cuenta" },
-                  ] as { id: Tab; label: string }[]
-                ).map((t) => (
+              <div className="tools" role="tablist" aria-label="Acceso">
+                {[false, true].map((v) => (
                   <button
-                    key={t.id}
-                    role="tab"
-                    aria-selected={tab === t.id}
                     type="button"
-                    onClick={() => switchTab(t.id)}
-                    className={`rounded-lg px-4 py-2.5 text-sm font-medium transition-all ${
-                      tab === t.id
-                        ? "bg-white text-sky-800 shadow ring-1 ring-sky-500/30 dark:bg-[#111827] dark:text-[#BAE6FD] dark:ring-[#38BDF8]/40"
-                        : "text-slate-500 hover:text-slate-900 dark:text-[#94A3B8] dark:hover:text-[#F8FAFC]"
-                    }`}
+                    role="tab"
+                    key={String(v)}
+                    aria-selected={v === register}
+                    disabled={auth.isLoading}
+                    onClick={() => {
+                      selectTab(v);
+                      auth.clearError();
+                    }}
                   >
-                    {t.label}
+                    {v ? "Crear cuenta" : "Iniciar Sesión"}
                   </button>
                 ))}
               </div>
-
-              <form onSubmit={handleSubmit} className="space-y-4 p-6 sm:p-8">
-                <div>
-                  <h2 className="text-xl font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
-                    {tab === "login"
-                      ? "Acceso a la bóveda"
-                      : "Nueva bóveda cifrada"}
-                  </h2>
-                </div>
-
-                {error && (
-                  <div
-                    role="alert"
-                    className="flex items-start gap-2.5 rounded-lg border border-red-500/30 bg-red-50 px-3.5 py-3 text-sm text-red-700 dark:bg-red-500/10 dark:text-red-200"
-                  >
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-500 dark:text-red-400" />
-                    <span className="break-words">{error}</span>
-                  </div>
-                )}
-
-                {authSuccessMessage && !error && (
-                  <div
-                    role="status"
-                    className="flex items-start gap-2.5 rounded-lg border border-sky-500/30 bg-sky-50 px-3.5 py-3 text-sm text-sky-800 dark:bg-[#0284C7]/15 dark:text-[#BAE6FD]"
-                  >
-                    <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#0284C7] dark:text-[#38BDF8]" />
-                    <span className="break-words">{authSuccessMessage}</span>
-                  </div>
-                )}
-
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="auth-email"
-                    className="text-sm font-medium text-slate-700 dark:text-[#F8FAFC]"
-                  >
-                    Email corporativo
-                  </label>
-                  <input
-                    id="auth-email"
-                    type="email"
-                    required
-                    autoComplete="email"
-                    placeholder="socio@bancaprivada.com"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    disabled={isLoading}
-                    className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 disabled:opacity-60 dark:border-[#1E293B] dark:bg-[#07090E] dark:text-[#F8FAFC] dark:placeholder:text-slate-600 dark:focus:border-[#38BDF8] dark:focus:ring-[#38BDF8]/20"
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="auth-password"
-                    className="text-sm font-medium text-slate-700 dark:text-[#F8FAFC]"
-                  >
-                    Contraseña maestra
-                  </label>
-                  <div className="relative">
+              <label>
+                Email corporativo
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  autoComplete="username"
+                  disabled={auth.isLoading}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    auth.clearError();
+                  }}
+                />
+              </label>
+              <label>
+                Contraseña maestra
+                <input
+                  type={visible ? "text" : "password"}
+                  value={password}
+                  required
+                  minLength={register ? 15 : 1}
+                  maxLength={1024}
+                  autoComplete={register ? "new-password" : "current-password"}
+                  onChange={(e) => pass(e.target.value)}
+                />
+              </label>
+              <button type="button" onClick={() => show(!visible)}>
+                {visible ? "Ocultar" : "Mostrar"} contraseña
+              </button>
+              {register ? (
+                <>
+                  <meter aria-label="Fortaleza estimada" value={strength} max={4} />
+                  <p>Usa al menos 15 caracteres. Guarda tu contraseña en un lugar seguro. Sin ella puedes perder el acceso.</p>
+                </>
+              ) : (
+                <details>
+                  <summary>Uso un autenticador</summary>
+                  <label>
+                    Código TOTP
                     <input
-                      id="auth-password"
-                      type={showPassword ? "text" : "password"}
-                      required
-                      minLength={tab === "register" ? 15 : 1}
-                      autoComplete={
-                        tab === "login" ? "current-password" : "new-password"
-                      }
-                      placeholder={
-                        tab === "register"
-                          ? "Al menos 15 caracteres"
-                          : "Tu contraseña maestra"
-                      }
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      disabled={isLoading}
-                      className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 pr-11 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 disabled:opacity-60 dark:border-[#1E293B] dark:bg-[#07090E] dark:text-[#F8FAFC] dark:placeholder:text-slate-600 dark:focus:border-[#38BDF8] dark:focus:ring-[#38BDF8]/20"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      maxLength={6}
+                      value={factor}
+                      onChange={(e) => totp(e.target.value)}
                     />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword((v) => !v)}
-                      disabled={isLoading}
-                      aria-label={
-                        showPassword
-                          ? "Ocultar contraseña"
-                          : "Mostrar contraseña"
-                      }
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-slate-400 transition hover:bg-slate-200 hover:text-slate-700 disabled:opacity-50 dark:text-[#94A3B8] dark:hover:bg-[#111827] dark:hover:text-[#BAE6FD]"
-                    >
-                      {showPassword ? (
-                        <EyeOff className="h-4 w-4" />
-                      ) : (
-                        <Eye className="h-4 w-4" />
-                      )}
-                    </button>
-                  </div>
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={isLoading}
-                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-[#0284C7] via-[#0EA5E9] to-[#38BDF8] px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-sky-500/20 transition hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-[#38BDF8]/50 disabled:cursor-not-allowed disabled:opacity-60 dark:text-[#07090E]"
-                >
-                  {isLoading ? (
-                    <>
-                      <Loader2 className="h-4 w-4 animate-spin text-white dark:text-[#07090E]" />
-                      {tab === "login" ? "Verificando…" : "Generando bóveda…"}
-                    </>
-                  ) : (
-                    <>
-                      {tab === "login" ? (
-                        <Lock className="h-4 w-4 text-white dark:text-[#07090E]" />
-                      ) : (
-                        <KeyRound className="h-4 w-4 text-white dark:text-[#07090E]" />
-                      )}
-                      {tab === "login"
-                        ? "Desbloquear bóveda"
-                        : "Crear bóveda segura"}
-                    </>
-                  )}
-                </button>
-
-                <p className="flex items-center justify-center gap-1.5 text-center text-xs text-slate-500 dark:text-[#94A3B8]">
-                  <Lock className="h-3.5 w-3.5 text-[#0284C7] dark:text-[#38BDF8]" />
-                  Cifrado de extremo a extremo
-                </p>
-              </form>
+                  </label>
+                </details>
+              )}
             </>
           )}
-        </div>
+          {auth.error && <p role="alert">{auth.error}</p>}
+          {auth.authSuccessMessage && <p role="status">{auth.authSuccessMessage}</p>}
+          <button className="primary" type="submit" disabled={auth.isLoading}>
+            {auth.isLoading ? "Verificando…" : waiting ? "Confirmar" : register ? "Crear mi bóveda" : "Desbloquear bóveda"}
+          </button>
+          <a href="/ayuda">Ayuda con el acceso →</a>
+        </form>
+        <ChangeKeys mode="recover" />
+        <Backup />
       </div>
-
-      <p className="fixed bottom-2 left-4 right-4 text-center text-xs text-slate-500">
-        Sin tu contraseña no se pueden recuperar los documentos. Usa una
-        contraseña larga y única y consérvala en un gestor.
-      </p>
-    </div>
+    </main>
   );
 }

@@ -59,3 +59,15 @@ it("clears the timeout after successful responses and preserves credential error
   );
   expect(vi.getTimerCount()).toBe(0);
 });
+
+it("bounds a stalled rotation without retrying or claiming the write failed", async () => {
+  vi.useFakeTimers();
+  fake.invoke.mockImplementation(() => new Promise(() => {}));
+  const pending = vaultAccess("rotate", "current", { next: "replacement" });
+  const rejected = expect(pending).rejects.toThrow("Cambio sin confirmar");
+  await vi.advanceTimersByTimeAsync(25_000);
+  await rejected;
+  expect(fake.invoke).toHaveBeenCalledTimes(1);
+  expect(fake.invoke.mock.calls[0]![1].signal.aborted).toBe(true);
+  expect(vi.getTimerCount()).toBe(0);
+});

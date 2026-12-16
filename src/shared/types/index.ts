@@ -26,12 +26,7 @@ export type {
 
 export { VAULT_BUCKET } from "./database";
 
-import type {
-  AuditLogRow,
-  DocumentRow,
-  DocumentVersionRow,
-  ProfileRow,
-} from "./database";
+import type { AuditLogRow, DocumentRow, DocumentVersionRow, ProfileRow } from "./database";
 
 /** Perfil público del usuario (nunca contiene material criptográfico). */
 export type Profile = ProfileRow;
@@ -61,6 +56,7 @@ export type AuditAction = "UPLOAD" | "DOWNLOAD_AUTHORIZED" | "DELETE";
  * consume la UI de la bóveda.
  */
 export interface VaultDocument {
+  history?: DocumentVersionRow[];
   folder?: import("../../core/crypto/vaultCrypto").FolderMetadata;
   id: string;
   name: string;
@@ -93,11 +89,4 @@ export interface VaultVersionDescriptor {
 }
 
 /** Fases del pipeline de subida cifrada, para feedback granular en la UI. */
-export type UploadStatus =
-  | "idle"
-  | "reading"
-  | "hashing"
-  | "encrypting"
-  | "uploading"
-  | "done"
-  | "error";
+export type UploadStatus = "idle" | "reading" | "hashing" | "encrypting" | "uploading" | "done" | "error";
