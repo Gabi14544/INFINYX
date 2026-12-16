@@ -1,7 +1,7 @@
 {
   "name": "infinyx",
   "private": true,
-  "version": "3.0.0-beta.1",
+  "version": "3.1.0-beta.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -16,7 +16,8 @@
     "test:live": "node --use-env-proxy tests/live/integration.mjs",
     "test:live:browser": "node --use-env-proxy tests/live/browser.mjs",
     "dev:local": "node scripts/dev-local.mjs",
-    "test:local": "node scripts/local-test.mjs",
+    "test:local": "node scripts/local-test.mjs && node tests/live/sharing.mjs",
+    "test:sharing": "node tests/live/sharing.mjs",
     "test:coverage": "vitest run --coverage",
     "test:ui-coverage": "BROWSER_COVERAGE=1 playwright test && node scripts/browser-report.mjs",
     "check:size": "node scripts/check-size.mjs",

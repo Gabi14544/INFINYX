@@ -1,3 +1,6 @@
+import { useOverview } from "../../sharing/useOverview";
+import Tools from "../../sharing/Tools";
+import { tools } from "../../library/model";
 import ServerActivity from "../../activity/ServerActivity";
 import { ShieldCheck } from "lucide-react";
 import { useAuthStore } from "../../auth/stores/useAuthStore";
@@ -41,7 +44,8 @@ export default function VaultDashboard() {
     handleToggleSelect,
     docsForBulkDelete,
   } = useTransfers();
-  const { library, save, warning, saving, phase, reload } = useLibrary();
+  const state = useOverview();
+  const { library, save, warning, saving, phase, reload, revision } = useLibrary();
   const blocked = passwordStatus === "loading" || passwordStatus === "error";
   const setupControls = (
     <>
@@ -81,7 +85,7 @@ export default function VaultDashboard() {
   }
   return (
     <div>
-      <Workspace
+      <Workspace pending={state.data?.inbox.length}
         docs={documents}
         library={library}
         save={save}
@@ -130,7 +134,7 @@ export default function VaultDashboard() {
             {error && !uploadOpen && <p role="alert">{error}</p>}
           </>
         }
-        extra={(s) =>
+        extra={(s) => tools.includes(s) ? <Tools section={s} docs={documents} {...{ state, library, save, revision }} /> :
           s === "Actividad" ? (
             <ServerActivity />
           ) : s === "Seguridad" ? (
@@ -149,7 +153,7 @@ export default function VaultDashboard() {
           <DocumentRow
             key={doc.id}
             doc={doc}
-            tools={tools}
+            tools={ tools }
             selected={selectedIds.includes(doc.id)}
             busy={isLoading || saving}
             authorizationUnavailable={blocked}
@@ -162,7 +166,6 @@ export default function VaultDashboard() {
         )}
       />
 
-      {/* Modales */}
       <FileUploadModal open={uploadOpen} onClose={() => setUploadOpen(false)} />
       <DownloadAuthModal
         intent="create"
@@ -177,8 +180,7 @@ export default function VaultDashboard() {
           setSetupNotice("Contraseña creada. Se solicitará al autorizar la primera descarga o eliminación.");
         }}
       />
-      <DownloadAuthModal
-        open={authModalOpen}
+      <DownloadAuthModal open={authModalOpen}
         onClose={handleAuthModalClose}
         onAuthenticated={handleAuthenticated}
         onRequestSetup={requestSetup}

@@ -4,13 +4,19 @@ import { vaultAccess } from "../../../shared/lib/vaultAccess";
 import { sensitiveGeneration } from "../../../shared/lib/sensitiveState";
 import type { VaultVersionDescriptor } from "../../../shared/types";
 import { activeVault, downloadPassword, message, type VaultActions, type GetVault, type SetVault } from "./vaultSession";
-export async function readVerified(version: VaultVersionDescriptor, suppliedKey: CryptoKey) {
+export async function readVerified(
+  version: VaultVersionDescriptor,
+  suppliedKey: CryptoKey,
+  password = downloadPassword(),
+  signal?: AbortSignal,
+) {
   const { user, vaultKey, check } = activeVault();
   if (suppliedKey !== vaultKey) throw new Error("Clave de otra sesión.");
   // The server resolves ownership/path and verifies the second password on EVERY request.
-  const result = await vaultAccess<{ url: string }>("download", downloadPassword(), { versionId: version.versionId });
+  const result = await vaultAccess<{ url: string }>("download", password, { versionId: version.versionId });
   check();
   const response = await fetch(result.url, {
+    signal,
     credentials: "omit",
     referrerPolicy: "no-referrer",
   });

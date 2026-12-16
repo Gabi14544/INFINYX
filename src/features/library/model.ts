@@ -3,6 +3,7 @@ import { encryptBuffer, decryptBuffer, bufferToBase64, base64ToBuffer } from "..
 type Entry = { alias?: string; folder?: string; tags?: string; star?: boolean; trashed?: number };
 export type Library = { folders: string[]; items: Record<string, Entry> };
 export const empty: Library = { folders: [], items: {} };
+export const tools=["Comparar documentos","Acceso temporal","Bandeja de entrada"];
 export const sections = ["Documentos", "Favoritos", "Recientes", "Papelera", "Resumen", "Actividad", "Seguridad", "Ajustes"];
 export const defaults = {
   section: "Documentos",

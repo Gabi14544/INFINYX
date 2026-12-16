@@ -11,5 +11,5 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true
   },
-  "include": ["supabase/functions/vault-access/handler.ts"]
+  "include": ["supabase/functions/vault-access/handler.ts", "supabase/functions/_shared/share.ts"]
 }

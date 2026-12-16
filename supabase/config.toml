@@ -7,3 +7,12 @@ verify_jwt = false
 [auth.mfa.totp]
 enroll_enabled = true
 verify_enabled = true
+
+[functions.share-management]
+verify_jwt = false
+
+[functions.share-access]
+verify_jwt = false
+
+[functions.share-cleanup]
+verify_jwt = false

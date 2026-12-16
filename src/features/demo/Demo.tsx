@@ -1,3 +1,5 @@
+import DemoTools from "./DemoTools";
+import {tools} from "../library/model";
 import Activity, { pageSize, type FetchEvents } from "../activity/Activity";
 import { filterLocal, type Entry } from "../activity/model";
 import { useState, useCallback } from "react";
@@ -49,7 +51,7 @@ export default function Demo() {
     }, 450);
   }
   return (
-    <Workspace
+    <Workspace demo
       docs={docs}
       library={lib}
       save={async (v) => {
@@ -78,7 +80,7 @@ export default function Demo() {
           {failure && <span role="alert">Conexión simulada interrumpida</span>}
         </div>
       }
-      extra={(s) =>
+      extra={(s) => tools.includes(s)?<DemoTools section={s} docs={docs} library={lib}/>:
         s === "Actividad" ? (
           <>
             <p>Eventos simulados · Demo local</p>

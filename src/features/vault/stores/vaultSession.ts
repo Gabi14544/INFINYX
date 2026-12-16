@@ -63,6 +63,7 @@ export interface VaultActions {
     logicalName?: string,
     folder?: FolderMetadata,
     signal?: AbortSignal,
+    delivery?: string,
   ) => Promise<string | null>;
   uploadDocumentsBatch: (
     items: Array<{ file: File; logicalName?: string; folder?: FolderMetadata }>,

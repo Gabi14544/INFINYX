@@ -17,6 +17,7 @@ export function createUploader(set: SetVault, get: GetVault) {
     logicalNameOverride?: string,
     folder?: FolderMetadata,
     signal?: AbortSignal,
+    delivery?: string,
   ) => {
     const { user, vaultKey, check: valid } = activeVault();
     const check = () => {
@@ -63,16 +64,20 @@ export function createUploader(set: SetVault, get: GetVault) {
     });
     if (storageError) throw storageError;
     check();
-    const { data: versionId, error: commitError } = await supabase.rpc("commit_vault_version", {
+    const args = {
       p_document_id: documentId,
       p_version_number: versionNumber,
       p_storage_path: storagePath,
       p_iv: iv,
       p_metadata: metadata,
-    });
+    };
+    const { data: versionId, error: commitError } = delivery
+      ? await supabase.rpc("accept_delivery", { ...args, delivery })
+      : await supabase.rpc("commit_vault_version", args);
     if (commitError) throw commitError;
     valid();
-    if (typeof versionId !== "string") throw new Error("Respuesta de versión inválida. Actualiza el catálogo antes de reintentar.");
+    if (typeof versionId !== "string")
+      throw new Error("Respuesta de versión inválida. Actualiza el catálogo antes de reintentar.");
     const now = new Date().toISOString();
     const updated: VaultDocument = {
       ...(folder ? { folder } : {}),

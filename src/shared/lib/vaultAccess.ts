@@ -1,5 +1,7 @@
 import { supabase } from "./supabase";
 
+export class AuthorizationRateLimit extends Error {}
+
 export async function vaultAccess<T>(
   action: string,
   password?: string,
@@ -51,6 +53,7 @@ export async function vaultAccess<T>(
         /* generic message */
       }
     }
+    if ("context" in error && error.context instanceof Response && error.context.status === 429) throw new AuthorizationRateLimit(message);
     throw new Error(message);
   }
   if (

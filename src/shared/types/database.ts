@@ -138,6 +138,11 @@ export interface Database {
     };
     Views: { [_ in never]: never };
     Functions: {
+      accept_delivery: {
+        Args: {delivery:string; p_document_id:string; p_version_number:number; p_storage_path:string; p_iv:string; p_metadata:string};
+        Returns:string;
+      };
+      save_library_with_trash: { Args: { expected:number; payload:string; removed:string[] }; Returns:number };
       save_library: { Args: { expected: number; payload: string }; Returns: number };
       vault_usage: { Args: Record<never, never>; Returns: number };
       vault_sessions: { Args: Record<never, never>; Returns: { started: string; expires: string | null }[] };

@@ -4,13 +4,15 @@ import { Folder, PanelLeft } from "lucide-react";
 import ThemeToggle from "../../shared/components/ThemeToggle";
 import type { VaultDocument } from "../../shared/types";
 import { formatSize } from "../vault/utils/formatters";
-import { type Library, type Save, defaults, selectDocs, size } from "./model";
+import { type Library, type Save, tools, defaults, selectDocs, size } from "./model";
 import FolderModal from "./FolderModal";
 import LibraryTools from "./LibraryTools";
 import Editor from "./Editor";
 import { useSaveNotice } from "./useSaveNotice";
 import Sidebar from "./Sidebar";
 interface Props {
+  pending?: number;
+  demo?: boolean;
   docs: VaultDocument[];
   selectPage?: (ids: string[]) => void;
   library: Library;
@@ -26,6 +28,8 @@ interface Props {
 }
 export default function Workspace({
   disabled = false,
+  pending = 0,
+  demo = false,
   footer,
   selectPage,
   docs,
@@ -52,7 +56,7 @@ export default function Workspace({
   const favorites = docs.filter((d) => library.items[d.id]?.star && !library.items[d.id]?.trashed).length;
   const search = useRef<HTMLInputElement>(null);
   const { folder, section } = filters;
-  const showDocumentTools = section !== "Actividad" && section !== "Seguridad";
+  const showDocumentTools = section !== "Actividad" && section !== "Seguridad" && !tools.includes(section);
   const visible = selectDocs(docs, library, filters);
   const last = Math.max(0, Math.ceil(visible.length / 50) - 1);
   const current = Math.min(last, page);
@@ -84,6 +88,8 @@ export default function Workspace({
         {toolbar}
       </header>
       <Sidebar
+        pending={pending}
+        showTools={demo || import.meta.env.VITE_ENABLE_SHARING === "1"}
         {...{ collapsed, favorites, folder, section, navigate, disabled }}
         folders={library.folders}
         create={() => setRename("")}

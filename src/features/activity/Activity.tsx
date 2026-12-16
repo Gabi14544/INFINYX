@@ -62,7 +62,7 @@ export default function Activity({ load }: { load: FetchEvents }) {
   return (
     <div className="activity">
       <div className="metrics">
-        {actions.map((a) => {
+        {actions.slice(0,3).map((a) => {
           const Icon = icons[a.key]!;
           return (
             <div key={a.key}>
