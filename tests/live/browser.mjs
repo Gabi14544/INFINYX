@@ -79,9 +79,11 @@ try {
     await page.getByLabel("Email corporativo").fill(email);
     await page.getByLabel("Contraseña maestra", { exact: true }).fill(randomUUID());
     await page.getByRole("button", { name: "Crear mi bóveda" }).click();
-    await expect(page.getByRole("alert")).toContainText("Ya existe una cuenta");
-    await expect(page.getByLabel("Código de confirmación")).toHaveCount(0);
-    console.log("PASS: Una cuenta confirmada vuelve al inicio de sesión sin solicitar código");
+    await expect(page.getByRole("alert")).toHaveCount(0);
+    await expect(page.getByRole("status")).toContainText("Si el correo es elegible");
+    await expect(page.getByLabel("Código de confirmación")).toBeVisible();
+    await page.getByRole("button", { name: "Ya tengo cuenta. Iniciar sesión" }).click();
+    console.log("PASS: Una cuenta confirmada recibe respuesta neutra anti-enumeración");
   }
   await page.getByLabel("Email corporativo").fill(email);
   await page.getByLabel("Contraseña maestra", { exact: true }).fill(master);

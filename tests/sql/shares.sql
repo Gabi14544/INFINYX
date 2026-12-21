@@ -39,7 +39,7 @@ begin
   perform public.share_guest('reserve',guest,token);
   raise exception 'quota bypass';
  exception when raise_exception then if sqlerrm<>'share_quota' then raise; end if; end;
- update public.profiles set quota_bytes=null where id=u;
+ update public.profiles set quota_bytes=524288000 where id=u;
  assert public.share_guest('reserve',guest,token)->>'ok'='true';
  assert public.vault_usage()=20;
  assert public.share_guest('reserve',guest,token)->>'error'='limit';

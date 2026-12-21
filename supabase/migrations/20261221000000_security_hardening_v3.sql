@@ -16,6 +16,13 @@ begin
   return bytes is not null and bytes > 0 and public.vault_usage() + bytes <= quota;
 end $$;
 
+drop policy if exists vault_quota on storage.objects;
+create policy vault_quota on storage.objects as restrictive for insert to authenticated
+  with check(
+    bucket_id <> 'vault_files'
+    or public.quota_allows(coalesce((metadata->>'size')::bigint, 1))
+  );
+
 create or replace function public.commit_vault_version(
   p_document_id uuid,
   p_version_number integer,
@@ -49,6 +56,8 @@ begin
   ) then
     raise exception 'Upload not found';
   end if;
+  perform 1 from public.profiles where id = v_user and public.vault_usage() <= quota_bytes for update;
+  if not found then raise exception 'Quota exceeded'; end if;
   select coalesce(max(version_number), 0) + 1 into v_expected from public.document_versions where document_id = p_document_id;
   if p_version_number <> v_expected or v_expected > 3 then
     raise exception 'Version conflict: refresh and retry';
