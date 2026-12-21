@@ -124,8 +124,8 @@ export default function ChangeKeys({ mode }: { mode: "master" | "secondary" | "r
             {master && (
               <>
                 <p>
-                  Guarda el nuevo código fuera de este equipo antes de continuar. La clave de los archivos se conserva. No uses tu
-                  contraseña de descarga.
+                  Guarda el nuevo código fuera de este equipo antes de continuar. Este cambio re-envuelve la clave de la bóveda y cierra
+                  otras sesiones, pero no recifra blobs históricos ante un compromiso previo. No uses tu contraseña de descarga.
                 </p>
                 <code className="break-all">{code}</code>
                 <label>

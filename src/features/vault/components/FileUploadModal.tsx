@@ -82,18 +82,12 @@ export default function FileUploadModal(props: FileUploadModalProps) {
                   {finished ? "100%" : `${progressPct}%`}
                 </span>
               </div>
-              <div className="h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-[#1E293B]">
-                <div
-                  className={`h-full rounded-full transition-all duration-500 ease-out ${
-                    failed
-                      ? "bg-red-500"
-                      : "bg-gradient-to-r from-[#0284C7] via-[#38BDF8] to-[#BAE6FD] shadow-[0_0_12px_rgba(56,189,248,0.6)]"
-                  }`}
-                  style={{
-                    width: `${failed ? 100 : finished ? 100 : progressPct}%`,
-                  }}
-                />
-              </div>
+              <progress
+                max={100}
+                value={failed ? 100 : finished ? 100 : progressPct}
+                aria-label="Progreso de cifrado y subida"
+                className={`upload-progress${failed ? " failed" : ""}`}
+              />
             </div>
           )}
 

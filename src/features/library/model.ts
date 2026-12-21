@@ -17,6 +17,55 @@ export const defaults = {
   ascending: false,
 };
 export type Filters = typeof defaults;
+const FORBIDDEN_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
+function validateEntry(value: unknown): Entry {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw Error("Catálogo inválido");
+  const raw = value as Record<string, unknown>;
+  const entry: Entry = {};
+  if (raw.alias !== undefined) {
+    if (typeof raw.alias !== "string" || raw.alias.length > 255) throw Error("Catálogo inválido");
+    entry.alias = raw.alias;
+  }
+  if (raw.folder !== undefined) {
+    if (typeof raw.folder !== "string" || raw.folder.length > 80) throw Error("Catálogo inválido");
+    entry.folder = raw.folder;
+  }
+  if (raw.tags !== undefined) {
+    if (typeof raw.tags !== "string" || raw.tags.length > 512) throw Error("Catálogo inválido");
+    entry.tags = raw.tags;
+  }
+  if (raw.star !== undefined) {
+    if (typeof raw.star !== "boolean") throw Error("Catálogo inválido");
+    entry.star = raw.star;
+  }
+  if (raw.trashed !== undefined) {
+    if (typeof raw.trashed !== "number" || !Number.isFinite(raw.trashed) || raw.trashed < 0) throw Error("Catálogo inválido");
+    entry.trashed = raw.trashed;
+  }
+  return entry;
+}
+
+export function validateLibrary(value: unknown): Library {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw Error("Catálogo inválido");
+  const raw = value as Record<string, unknown>;
+  if (!Array.isArray(raw.folders) || raw.folders.length > 500) throw Error("Catálogo inválido");
+  const seen = new Set<string>();
+  const folders: string[] = [];
+  for (const folder of raw.folders) {
+    if (typeof folder !== "string" || !folder.trim() || folder.length > 80 || seen.has(folder)) throw Error("Catálogo inválido");
+    seen.add(folder);
+    folders.push(folder);
+  }
+  if (!raw.items || typeof raw.items !== "object" || Array.isArray(raw.items)) throw Error("Catálogo inválido");
+  const items = Object.create(null) as Record<string, Entry>;
+  for (const [key, entry] of Object.entries(raw.items as Record<string, unknown>)) {
+    if (!key || key.length > 128 || FORBIDDEN_KEYS.has(key)) throw Error("Catálogo inválido");
+    items[key] = validateEntry(entry);
+  }
+  return { folders, items };
+}
+
 export function edit(lib: Library, id: string, patch: Entry): Library {
   return { ...lib, items: { ...lib.items, [id]: { ...lib.items[id], ...patch } } };
 }
@@ -58,7 +107,8 @@ function context(userId: string, versionNumber: number) {
   return { userId, documentId: "library-v3", versionNumber };
 }
 export async function sealLibrary(lib: Library, key: CryptoKey, user: string, revision: number) {
-  const data = new TextEncoder().encode(JSON.stringify(lib));
+  const valid = validateLibrary(lib);
+  const data = new TextEncoder().encode(JSON.stringify(valid));
   const { iv, cipherBuffer } = await encryptBuffer(data.buffer, key, context(user, revision));
   return iv + ":" + bufferToBase64(cipherBuffer);
 }
@@ -66,6 +116,6 @@ export async function openLibrary(value: string, key: CryptoKey, user: string, r
   const [iv, data] = value.split(":");
   if (!iv || !data) throw Error("Catálogo inválido");
   const plain = await decryptBuffer(base64ToBuffer(data), key, iv, context(user, revision));
-  return JSON.parse(new TextDecoder().decode(plain));
+  return validateLibrary(JSON.parse(new TextDecoder().decode(plain)));
 }
 export type Save = (next: Library, optimistic?: boolean) => Promise<string>;

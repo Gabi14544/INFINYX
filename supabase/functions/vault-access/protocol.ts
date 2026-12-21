@@ -5,13 +5,48 @@ export interface GatewayConfig {
   serviceKey: string;
   allowedOrigins: string[];
 }
-export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+export const UUID_PATTERN = "[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}";
+export const UUID = new RegExp(`^${UUID_PATTERN}$`, "i");
+export const HEX_64 = /^[0-9a-f]{64}$/;
 const ITERATIONS = 600_000;
+const ACTIONS = new Set([
+  "status",
+  "setup",
+  "verify",
+  "rotate",
+  "check-distinct",
+  "revoke-tokens",
+  "download",
+  "delete",
+  "delete-batch",
+]);
+export function randomHex(bytes = 32): string {
+  return Array.from(crypto.getRandomValues(new Uint8Array(bytes)), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+export function validStoragePath(path: string, userId: string, documentId: string): boolean {
+  const prefix = `${userId}/${documentId}/`;
+  if (!path.startsWith(prefix) || !path.endsWith(".enc")) return false;
+  return UUID.test(path.slice(prefix.length, -4));
+}
+export async function sha256Hex(value: string): Promise<string> {
+  const encoded = new TextEncoder().encode(value);
+  try {
+    const digest = await crypto.subtle.digest("SHA-256", encoded);
+    return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+  } finally {
+    encoded.fill(0);
+  }
+}
 export async function verifier(password: string, salt: string): Promise<string> {
   const bytes = Uint8Array.from(salt.match(/../g)!, (b) => parseInt(b, 16));
-  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
-  const result = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: bytes, iterations: ITERATIONS }, key, 256);
-  return Array.from(new Uint8Array(result), (b) => b.toString(16).padStart(2, "0")).join("");
+  const encoded = new TextEncoder().encode(password);
+  try {
+    const key = await crypto.subtle.importKey("raw", encoded, "PBKDF2", false, ["deriveBits"]);
+    const result = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: bytes, iterations: ITERATIONS }, key, 256);
+    return Array.from(new Uint8Array(result), (b) => b.toString(16).padStart(2, "0")).join("");
+  } finally {
+    encoded.fill(0);
+  }
 }
 export function equal(a: string, b: string): boolean {
   if (a.length !== b.length) return false;
@@ -52,8 +87,7 @@ export async function readBody(req: Request) {
   } catch {
     throw new HttpError(400, "Solicitud inválida.");
   }
-  const action = body.action;
-  if (!["status", "setup", "verify", "rotate", "download", "delete", "delete-batch"].includes(String(action)))
-    throw new HttpError(400, "Acción inválida.");
+  const action = String(body.action ?? "");
+  if (!ACTIONS.has(action)) throw new HttpError(400, "Acción inválida.");
   return { action, body };
 }

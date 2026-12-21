@@ -2,7 +2,7 @@ import { test, expect } from "./test";
 import { email, master, login, vaultFixture } from "./vault-fixture";
 
 for (const kind of ["masked", "explicit"]) {
-  test(`confirmed account gets sign-in instead of OTP (${kind})`, async ({ page }) => {
+  test(`confirmed account gets neutral anti-enumeration response (${kind})`, async ({ page }) => {
     await vaultFixture(page);
     let requests = 0;
     await page.route("**/auth/v1/signup*", async (route) => {
@@ -17,13 +17,13 @@ for (const kind of ["masked", "explicit"]) {
     const password = page.getByLabel("Contraseña maestra", { exact: true });
     await password.fill(master);
     await page.getByRole("button", { name: "Crear mi bóveda" }).click();
-    await expect(page.getByRole("alert")).toContainText("Ya existe una cuenta");
+    await expect(page.getByRole("alert")).toHaveCount(0);
+    await expect(page.getByRole("status")).toContainText("Si el correo es elegible");
+    await expect(page.getByLabel("Código de confirmación")).toBeVisible();
+    await page.getByRole("button", { name: "Ya tengo cuenta. Iniciar sesión" }).click();
     await expect(page.getByRole("tab", { name: "Iniciar Sesión" })).toHaveAttribute("aria-selected", "true");
-    await expect(page.getByLabel("Código de confirmación")).toHaveCount(0);
-    await expect(page.getByText("Reenviar código")).toHaveCount(0);
-    await expect(page.getByLabel("Email corporativo")).toHaveValue(email);
-    await expect(password).toHaveValue("");
     await expect(page).not.toHaveURL(/registro/);
+    await page.getByLabel("Email corporativo").fill(email);
     await password.fill(master);
     await page.getByRole("button", { name: "Desbloquear bóveda" }).click();
     await expect(page.getByRole("heading", { name: "Documentos protegidos" })).toBeVisible();

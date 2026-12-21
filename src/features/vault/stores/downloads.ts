@@ -3,20 +3,17 @@ import { readBoundedResponse } from "../../../shared/lib/boundedDownload";
 import { vaultAccess } from "../../../shared/lib/vaultAccess";
 import { sensitiveGeneration } from "../../../shared/lib/sensitiveState";
 import type { VaultVersionDescriptor } from "../../../shared/types";
-import { activeVault, downloadPassword, message, type VaultActions, type GetVault, type SetVault } from "./vaultSession";
-export async function readVerified(
-  version: VaultVersionDescriptor,
-  suppliedKey: CryptoKey,
-  password = downloadPassword(),
-  signal?: AbortSignal,
-) {
+import { activeVault, downloadAuthToken, message, type VaultActions, type GetVault, type SetVault } from "./vaultSession";
+export async function readVerified(version: VaultVersionDescriptor, suppliedKey: CryptoKey) {
   const { user, vaultKey, check } = activeVault();
   if (suppliedKey !== vaultKey) throw new Error("Clave de otra sesión.");
-  // The server resolves ownership/path and verifies the second password on EVERY request.
-  const result = await vaultAccess<{ url: string }>("download", password, { versionId: version.versionId });
+  // The server resolves ownership/path and verifies the short-lived authorization token on EVERY request.
+  const result = await vaultAccess<{ url: string }>("download", undefined, {
+    versionId: version.versionId,
+    authToken: downloadAuthToken(),
+  });
   check();
   const response = await fetch(result.url, {
-    signal,
     credentials: "omit",
     referrerPolicy: "no-referrer",
   });

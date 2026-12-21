@@ -49,7 +49,7 @@ export default function Backup({ library }: { library?: Library }) {
       <form
         onSubmit={async (e) => {
           e.preventDefault();
-          if (library && !useDownloadAuthStore.getState().downloadSessionPassword) {
+          if (library && !useDownloadAuthStore.getState().getValidToken()) {
             ask(true);
             return;
           }

@@ -11,7 +11,7 @@ async function measure(index) {
     "--quiet",
     "--output=json",
     "--output-path=" + path,
-    "--chrome-flags=--headless --no-sandbox --disable-dev-shm-usage",
+    "--chrome-flags=--headless --no-sandbox --disable-dev-shm-usage --disable-gpu",
   ];
   const env = { ...process.env };
   if (!env.CHROME_PATH && existsSync("/usr/bin/chromium")) env.CHROME_PATH = "/usr/bin/chromium";

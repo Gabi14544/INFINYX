@@ -14,6 +14,10 @@ test("registration, email confirmation and manual lock", async ({ page }) => {
   await page.getByRole("button", { name: "Crear mi bóveda" }).click();
   await page.getByLabel("Código de confirmación").fill("123456");
   await page.getByRole("button", { name: "Confirmar", exact: true }).click();
+  await expect(page.getByRole("status")).toContainText("Cuenta confirmada");
+  await page.getByLabel("Email corporativo").fill(email);
+  await page.getByLabel("Contraseña maestra", { exact: true }).fill(master);
+  await page.getByRole("button", { name: "Desbloquear bóveda" }).click();
   await page.getByRole("button", { name: "Bloquear", exact: true }).click();
   await expect(page.getByText(/Bóveda bloqueada/)).toBeVisible();
 });

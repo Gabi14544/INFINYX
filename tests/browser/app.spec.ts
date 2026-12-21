@@ -30,7 +30,8 @@ test("login uses a derived credential, renders the vault, then clears it on logo
           user,
         },
       });
-    } else if (url.pathname === "/rest/v1/profiles") await route.fulfill({ json: { vault_salt: "ab".repeat(32) } });
+    } else if (url.pathname === "/rest/v1/vault_envelopes") await route.fulfill({ status: 406, json: {} });
+    else if (url.pathname === "/rest/v1/profiles") await route.fulfill({ json: { vault_salt: "ab".repeat(32) } });
     else if (url.pathname === "/rest/v1/documents") await route.fulfill({ json: [] });
     else if (url.pathname === "/auth/v1/logout") await route.fulfill({ status: 204 });
     else if (url.pathname === "/functions/v1/vault-access") await route.fulfill({ json: { configured: true } });
@@ -50,6 +51,8 @@ test("login uses a derived credential, renders the vault, then clears it on logo
   await page.clock.fastForward("10:01");
   await expect(page.getByRole("heading", { name: "Documentos protegidos" })).toHaveCount(0);
   await expect(page.getByRole("status")).toContainText("inactividad");
+  await expect(page.locator("input").nth(0)).toHaveValue("");
+  await page.locator("input").nth(0).fill(email);
   await page.locator("input").nth(1).fill("long browser test passphrase");
   await page.locator("button[type=submit]").first().click();
   await expect(page.getByRole("heading", { name: "Documentos protegidos" })).toBeVisible();

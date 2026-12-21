@@ -30,7 +30,7 @@ export function useTransfers() {
   const downloadAndDecrypt = useVaultStore((s) => s.downloadAndDecrypt);
   const clearError = useVaultStore((s) => s.clearError);
 
-  const downloadSessionPassword = useDownloadAuthStore((s) => s.downloadSessionPassword);
+  const getValidToken = useDownloadAuthStore((s) => s.getValidToken);
 
   useEffect(() => {
     if (vaultKey) {
@@ -92,7 +92,7 @@ export function useTransfers() {
       requestSetup();
       return;
     }
-    if (downloadSessionPassword !== null) {
+    if (getValidToken() !== null) {
       void runDownload(doc);
       return;
     }

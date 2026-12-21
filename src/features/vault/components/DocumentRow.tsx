@@ -35,6 +35,7 @@ export default function DocumentRow({
   const [deleteOpen, setDeleteOpen] = useState(false);
   const version = doc.latestVersion;
   const isDownloading = downloading === doc.id;
+  const isDeleting = Boolean(doc.deleting);
   const isBusy = busy || isDownloading;
 
   const { folderPath, baseName } = splitFolderAndFileName(doc.name);
@@ -81,6 +82,14 @@ export default function DocumentRow({
                 <span title="Cifrado AES-GCM-256 verificado" className="inline-flex shrink-0">
                   <ShieldCheck className="h-4 w-4 text-[#0284C7] dark:text-[#38BDF8]" />
                 </span>
+                {isDeleting && (
+                  <span
+                    role="status"
+                    className="inline-flex shrink-0 items-center rounded border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200"
+                  >
+                    Eliminación pendiente — reintentar
+                  </span>
+                )}
               </div>
             </div>
           </div>
@@ -117,12 +126,12 @@ export default function DocumentRow({
         {/* Columna de Acciones (3 botones limpios y elegantes) */}
         <td className="whitespace-nowrap px-6 py-4">
           <div className="flex items-center justify-end gap-2">
-            {tools}
+            {!isDeleting && tools}
             <button
               type="button"
               onClick={() => onDownload(doc)}
-              disabled={!version || isBusy || authorizationUnavailable}
-              title="Descargar archivo"
+              disabled={!version || isBusy || isDeleting || authorizationUnavailable}
+              title={isDeleting ? "Eliminación pendiente" : "Descargar archivo"}
               aria-label={`Descargar archivo ${doc.name}`}
               className="inline-flex items-center gap-1.5 rounded-lg border border-sky-300 bg-sky-50 px-3 py-1.5 text-xs font-medium text-sky-800 transition hover:bg-sky-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-[#38BDF8]/40 dark:bg-[#0284C7]/20 dark:text-[#BAE6FD] dark:hover:bg-[#0284C7]/35"
             >
@@ -143,9 +152,10 @@ export default function DocumentRow({
             <button
               type="button"
               onClick={() => setPreviewOpen(true)}
+              disabled={isDeleting}
               aria-label={`Visualizar ${doc.name}`}
-              title="Visualizar"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:border-sky-400 hover:text-sky-800 dark:border-[#1E293B] dark:bg-[#111827] dark:text-[#F8FAFC] dark:hover:border-[#38BDF8]/40 dark:hover:text-[#BAE6FD]"
+              title={isDeleting ? "Eliminación pendiente" : "Visualizar"}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:border-sky-400 hover:text-sky-800 disabled:cursor-not-allowed disabled:opacity-50 dark:border-[#1E293B] dark:bg-[#111827] dark:text-[#F8FAFC] dark:hover:border-[#38BDF8]/40 dark:hover:text-[#BAE6FD]"
             >
               <Eye className="h-3.5 w-3.5 text-[#0284C7] dark:text-[#38BDF8]" />
               Visualizar
@@ -159,12 +169,12 @@ export default function DocumentRow({
                 else setDeleteOpen(true);
               }}
               disabled={isBusy || authorizationUnavailable}
-              aria-label={`Eliminar ${doc.name}`}
-              title="Eliminar documento"
+              aria-label={`${isDeleting ? "Reintentar borrado de" : "Eliminar"} ${doc.name}`}
+              title={isDeleting ? "Reintentar eliminación pendiente" : "Eliminar documento"}
               className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-medium text-red-600 transition hover:border-red-300 hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-red-500/25 dark:bg-red-500/10 dark:text-red-300 dark:hover:border-red-500/50 dark:hover:bg-red-500/20"
             >
               <Trash2 className="h-3.5 w-3.5" />
-              Eliminar
+              {isDeleting ? "Reintentar borrado" : "Eliminar"}
             </button>
           </div>
         </td>

@@ -31,6 +31,8 @@ export function createUploader(set: SetVault, get: GetVault) {
       throw new Error("Archivo vacío, demasiado grande o nombre inválido.");
     // Name matching happens only in decrypted client memory, never in a server query.
     const existing = get().documents.find((d) => d.name === logicalName && Boolean(d.folder) === Boolean(folder));
+    if (existing?.deleting)
+      throw new Error("El documento tiene una eliminación pendiente. Reintenta el borrado antes de subir otra versión.");
     const documentId = existing?.id ?? crypto.randomUUID();
     const versionNumber = (existing?.latestVersion?.version_number ?? 0) + 1;
     if (versionNumber > 3) throw new Error("Se ha alcanzado el límite máximo de 3 versiones.");
