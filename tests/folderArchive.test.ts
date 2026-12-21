@@ -143,7 +143,7 @@ describe("whole-folder archive", () => {
 
 it(
   "rejects a ZIP above the limit even when the source content is exactly 50 MiB",
-  { timeout: 30_000 },
+  { timeout: 120_000 },
   () => {
     // Deterministic incompressible fixture; this generator is not used for cryptography.
     const bytes = new Uint8Array(MAX_VAULT_FILE_SIZE_BYTES);

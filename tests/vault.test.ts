@@ -140,7 +140,7 @@ it("does not start a download when lock occurs while authorization is in flight"
   );
   useDownloadAuthStore
     .getState()
-    .setDownloadSessionPassword("second password fixture");
+    .setDownloadAuthToken("a".repeat(64));
   const fetchMock = vi.spyOn(globalThis, "fetch");
   try {
     const pending = useVaultStore.getState().downloadAndDecrypt(

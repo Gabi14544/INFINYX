@@ -1,4 +1,5 @@
 import { requireSeparatePassword } from "./masterCheck";
+import { assertNotBreached } from "../../../core/crypto/pwnedCheck";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { vaultAccess } from "../../../shared/lib/vaultAccess";
@@ -29,7 +30,7 @@ export function useDownloadAuthModal({
   onRequestSetup,
 }: DownloadAuthModalProps) {
   const user = useAuthStore((s) => s.user);
-  const setDownloadSessionPassword = useDownloadAuthStore((s) => s.setDownloadSessionPassword);
+  const setDownloadAuthToken = useDownloadAuthStore((s) => s.setDownloadAuthToken);
 
   const [mode, setMode] = useState<ModalMode>("loading");
   const [password, setPassword] = useState("");
@@ -107,6 +108,8 @@ export function useDownloadAuthModal({
     setBusy(true);
     try {
       const generation = sensitiveGeneration();
+      await assertNotBreached(password);
+      if (generation !== sensitiveGeneration()) return;
       await requireSeparatePassword(password, activeUser);
       if (generation !== sensitiveGeneration()) return;
       await vaultAccess("setup", password);
@@ -140,10 +143,13 @@ export function useDownloadAuthModal({
     setBusy(true);
     try {
       const generation = sensitiveGeneration();
-      await vaultAccess("verify", password);
+      const verified = await vaultAccess<{ ok: true; authToken?: string; expiresAt?: string }>("verify", password);
       if (generation !== sensitiveGeneration()) return;
+      if (typeof verified.authToken !== "string" || !verified.authToken) {
+        throw new Error("Respuesta de autorización inválida.");
+      }
 
-      setDownloadSessionPassword(password);
+      setDownloadAuthToken(verified.authToken, verified.expiresAt);
       setPassword("");
       setConfirm("");
       onAuthenticated?.();

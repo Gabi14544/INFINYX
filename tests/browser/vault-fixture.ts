@@ -1,6 +1,6 @@
 import { storageReader } from "./storage-fixture";
 import type { Page } from "@playwright/test";
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 export const userId = "11111111-1111-4111-8111-111111111111";
 export const master = "long browser test passphrase";
 export const email = "alice@example.test";
@@ -35,6 +35,7 @@ export async function vaultFixture(page: Page, initiallyConfigured = false) {
     library: "",
     library_revision: 0,
     password: "additional browser test password",
+    authToken: "" as string,
     setupCalls: 0,
     verifyCalls: 0,
     downloadCalls: 0,
@@ -69,8 +70,15 @@ export async function vaultFixture(page: Page, initiallyConfigured = false) {
       return reply(++state.library_revision);
     }
     if (path === "/auth/v1/logout") return route.fulfill({ status: 204 });
+    if (path === "/rest/v1/vault_envelopes") return reply({}, 406);
     if (path === "/rest/v1/profiles")
-      return reply({ library: state.library, library_revision: state.library_revision, id: userId, vault_salt: "ab".repeat(32) });
+      return reply({
+        library: state.library,
+        library_revision: state.library_revision,
+        id: userId,
+        vault_salt: "ab".repeat(32),
+        quota_bytes: 524288000,
+      });
     if (path === "/rest/v1/documents") {
       const offset = Number(url.searchParams.get("offset") ?? 0);
       const limit = Number(url.searchParams.get("limit") ?? 1000);
@@ -120,6 +128,11 @@ export async function vaultFixture(page: Page, initiallyConfigured = false) {
     if (path === "/functions/v1/vault-access") {
       const body = request.postDataJSON();
       if (body.action === "status") return reply({ configured: state.configured });
+      if (body.action === "revoke-tokens") {
+        state.authToken = "";
+        return reply({ ok: true });
+      }
+      if (body.action === "check-distinct") return reply({ ok: true, distinct: !state.configured || body.password !== state.password });
       if (body.action === "setup") {
         if (state.configured) return reply({ error: "Ya configurada" }, 409);
         state.configured = true;
@@ -127,22 +140,25 @@ export async function vaultFixture(page: Page, initiallyConfigured = false) {
         state.setupCalls++;
         return reply({ ok: true });
       }
-      if (body.password !== state.password) return reply({ error: "Contraseña de autorización incorrecta." }, 403);
-      if (body.action === "rotate") {
-        state.password = body.next;
-        return reply({ ok: true });
-      }
       if (body.action === "verify") {
+        if (body.password !== state.password) return reply({ error: "Contraseña de autorización incorrecta." }, 403);
         state.verifyCalls++;
+        state.authToken = randomBytes(32).toString("hex");
+        return reply({ ok: true, authToken: state.authToken, expiresAt: new Date(Date.now() + 600_000).toISOString() });
+      }
+      if (body.action === "rotate") {
+        if (body.password !== state.password) return reply({ error: "Contraseña de autorización incorrecta." }, 403);
+        state.password = body.next;
+        state.authToken = "";
         return reply({ ok: true });
       }
+      const authorized = (body.authToken && body.authToken === state.authToken) || body.password === state.password;
+      if (!authorized) return reply({ error: "Contraseña de autorización incorrecta." }, 403);
       if (body.action === "download") {
         const v = state.versions.find((v) => v.id === body.versionId);
         if (!v) return reply({ error: "No disponible" }, 404);
         state.downloadCalls++;
-        return reply({
-          url: "https://test-project.supabase.co" + signed + v.storage_path + "?token=fixture",
-        });
+        return reply({ url: "https://test-project.supabase.co" + signed + v.storage_path + "?token=fixture" });
       }
       if (body.action === "delete" || body.action === "delete-batch") {
         const ids: string[] = body.documentIds ?? [body.documentId];

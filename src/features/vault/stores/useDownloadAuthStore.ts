@@ -2,29 +2,48 @@ import { create } from "zustand";
 import { registerSensitiveCleanup } from "../../../shared/lib/sensitiveState";
 
 export interface DownloadAuthState {
-  /**
-   * Contraseña de descarga en claro, sólo en RAM.
-   * `null` = sesión de descarga no autorizada (hay que abrir el modal).
-   */
-  downloadSessionPassword: string | null;
+  /** Token opaco efímero emitido por vault-access (nunca la contraseña en claro). */
+  downloadAuthToken: string | null;
+  downloadAuthExpiresAt: number | null;
 }
 
 export interface DownloadAuthActions {
-  setDownloadSessionPassword: (password: string) => void;
+  setDownloadAuthToken: (token: string, expiresAt?: string | number) => void;
+  getValidToken: () => string | null;
   reset: () => void;
 }
 
 export type DownloadAuthStore = DownloadAuthState & DownloadAuthActions;
 
 const INITIAL_STATE: DownloadAuthState = {
-  downloadSessionPassword: null,
+  downloadAuthToken: null,
+  downloadAuthExpiresAt: null,
 };
 
-export const useDownloadAuthStore = create<DownloadAuthStore>()((set) => ({
+export const useDownloadAuthStore = create<DownloadAuthStore>()((set, get) => ({
   ...INITIAL_STATE,
 
-  setDownloadSessionPassword: (password) => {
-    set({ downloadSessionPassword: password });
+  setDownloadAuthToken: (token, expiresAt) => {
+    const parsed =
+      typeof expiresAt === "number"
+        ? expiresAt
+        : typeof expiresAt === "string"
+          ? Date.parse(expiresAt)
+          : Date.now() + 600_000;
+    set({
+      downloadAuthToken: token,
+      downloadAuthExpiresAt: Number.isFinite(parsed) ? parsed : Date.now() + 600_000,
+    });
+  },
+
+  getValidToken: () => {
+    const { downloadAuthToken, downloadAuthExpiresAt } = get();
+    if (!downloadAuthToken) return null;
+    if (downloadAuthExpiresAt !== null && downloadAuthExpiresAt <= Date.now()) {
+      set({ ...INITIAL_STATE });
+      return null;
+    }
+    return downloadAuthToken;
   },
 
   reset: () => {

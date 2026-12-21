@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { vaultAccess } from "../../shared/lib/vaultAccess";
 import { useDownloadAuthStore } from "../vault/stores/useDownloadAuthStore";
 export default function Settings() {
   const [message, notify] = useState("");
@@ -24,6 +25,7 @@ export default function Settings() {
       <p>Al cambiar el intervalo se bloqueará la bóveda.</p>
       <button
         onClick={() => {
+          void vaultAccess("revoke-tokens").catch(() => {});
           useDownloadAuthStore.getState().reset();
           notify("Autorización eliminada.");
         }}

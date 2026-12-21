@@ -63,6 +63,7 @@ export interface VaultDocument {
   mimeType: string | null;
   createdAt: string;
   updatedAt: string;
+  deleting?: boolean;
   /** Versión más reciente (mayor `version_number`) o `null` si no hay ninguna. */
   latestVersion: DocumentVersion | null;
   /** Número total de versiones registradas para el documento. */

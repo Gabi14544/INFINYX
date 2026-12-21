@@ -8,7 +8,7 @@ export default function BulkDeleteModal(props: BulkDeleteModalProps) {
   const {
     isDeleteAll,
     onClose,
-    sessionPassword,
+    hasAuthorizedSession,
     count,
     previewDocs,
     remainingCount,
@@ -98,7 +98,7 @@ export default function BulkDeleteModal(props: BulkDeleteModalProps) {
             </ul>
           </div>
 
-          {sessionPassword ? (
+          {hasAuthorizedSession ? (
             <p role="status" className="text-sm text-sky-700 dark:text-sky-300">
               Autorización activa en esta pestaña. Confirma el borrado de los elementos indicados.
             </p>
@@ -162,7 +162,7 @@ export default function BulkDeleteModal(props: BulkDeleteModalProps) {
             </button>
             <button
               type="submit"
-              disabled={busy || (!sessionPassword && password.length === 0)}
+              disabled={busy || (!hasAuthorizedSession && password.length === 0)}
               className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {busy ? (

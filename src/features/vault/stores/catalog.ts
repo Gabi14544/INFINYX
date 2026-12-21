@@ -65,6 +65,7 @@ export function catalog(set: SetVault): Pick<VaultActions, "fetchDocuments"> {
             mimeType: metadata.mimeType,
             createdAt: row.created_at,
             updatedAt: row.updated_at,
+            deleting: Boolean(row.deleting),
             versionCount: history.length,
             history,
             latestVersion: {

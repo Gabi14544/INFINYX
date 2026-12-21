@@ -1,5 +1,7 @@
 # Informe de seguridad y calidad de INFINYX
 
+> **Nota de vigencia (`3.0.0-beta.1` — dic 2026):** El cuerpo histórico inferior documenta la línea base `v2` (noviembre 2026). La versión actual `3.0.0-beta.1` incorpora además: MFA TOTP con reautenticación para retiro (`UnenrollFactorForm`), biblioteca organizativa cifrada con validación estricta de esquema (`openLibrary`), cuota por defecto obligatoria de 500 MiB y límite de 1.000 documentos, limpieza administrativa de huérfanos (`vault-cleanup`), envoltorios v3 en tabla protegida `vault_envelopes` (fuera de JWT/`user_metadata`), sesiones exclusivamente en RAM (`persistSession: false`), tokens efímeros en `vault_auth_tokens` sin retener contraseñas en claro en RAM, cribado k-anonimato HIBP (`pwnedCheck.ts`), respuesta neutra anti-enumeración en registro, CSP sin `'unsafe-inline'`, HSTS con `includeSubDomains` y visibilidad del estado `deleting` en el catálogo.
+
 Fecha: 9 de noviembre de 2026. Revisión del código del prototipo, basada inicialmente en el commit `b6b4dae0b17636c1632886c407fbcb3412adba3e`. Los cambios de código están en el checkout de trabajo, sin commit ni push. El backend se desplegó posteriormente con autorización del usuario; ver la validación real al final de este informe.
 
 ## Resultado

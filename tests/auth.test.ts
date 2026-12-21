@@ -10,7 +10,11 @@ const fake = vi.hoisted(() => ({
   verifyOtp: vi.fn(),
   resend: vi.fn(),
   single: vi.fn(),
+  assertNotBreached: vi.fn(),
   callback: null as null | ((event: string, session: unknown) => void),
+}));
+vi.mock("../src/core/crypto/pwnedCheck", () => ({
+  assertNotBreached: fake.assertNotBreached,
 }));
 vi.mock("../src/shared/lib/supabase", () => ({
   supabase: {
@@ -26,7 +30,13 @@ vi.mock("../src/shared/lib/supabase", () => ({
         return { data: { subscription: { unsubscribe: vi.fn() } } };
       },
     },
-    from: () => ({ select: () => ({ eq: () => ({ single: fake.single }) }) }),
+    from: (table: string) => ({
+      select: () => ({
+        eq: () => ({
+          single: table === "vault_envelopes" ? async () => ({ data: null, error: { code: "PGRST116" } }) : fake.single,
+        }),
+      }),
+    }),
   },
 }));
 vi.mock("../src/core/crypto/vaultCrypto", async (original) => {
@@ -44,10 +54,8 @@ beforeEach(() => {
   useAuthStore.getState().cancelOtpFlow();
   useAuthStore.setState({ session: null, user: null, vaultKey: null });
   fake.signOut.mockResolvedValue({ error: null });
-  fake.single.mockResolvedValue({
-    data: { vault_salt: "ab".repeat(32) },
-    error: null,
-  });
+  fake.assertNotBreached.mockResolvedValue(undefined);
+  fake.single.mockResolvedValue({ data: { vault_salt: "ab".repeat(32) }, error: null });
 });
 it("never falls back to sending a master passphrase on Auth errors", async () => {
   fake.signIn.mockResolvedValue({ data: {}, error: new Error("offline") });
@@ -74,47 +82,43 @@ it("does not restore a key when logout happens during key derivation", async () 
   expect(useAuthStore.getState().vaultKey).toBeNull();
   expect(useAuthStore.getState().session).toBeNull();
 });
-it("clears second passwords and keys on a change of authenticated user", () => {
+it("clears authorization tokens and keys on user change and inactivity lock", () => {
   const cleanup = useAuthStore.getState().initSession();
   useAuthStore.setState({ user, session, vaultKey: {} as CryptoKey });
-  useDownloadAuthStore.getState().setDownloadSessionPassword("test secret");
+  useDownloadAuthStore.getState().setDownloadAuthToken("a".repeat(64));
   fake.callback?.("SIGNED_IN", { user: { id: "bob" } });
   expect(useAuthStore.getState().vaultKey).toBeNull();
-  expect(useDownloadAuthStore.getState().downloadSessionPassword).toBeNull();
+  expect(useDownloadAuthStore.getState().downloadAuthToken).toBeNull();
   cleanup();
-});
-it("clears authorization passwords on inactivity lock", () => {
+
   useAuthStore.setState({ user, session, vaultKey: {} as CryptoKey });
-  useDownloadAuthStore.getState().setDownloadSessionPassword("test secret");
+  useDownloadAuthStore.getState().setDownloadAuthToken("b".repeat(64));
   useAuthStore.getState().lockVaultInMemory();
   expect(useAuthStore.getState().vaultKey).toBeNull();
-  expect(useDownloadAuthStore.getState().downloadSessionPassword).toBeNull();
+  expect(useAuthStore.getState().session).toBeNull();
+  expect(useAuthStore.getState().user).toBeNull();
+  expect(useDownloadAuthStore.getState().downloadAuthToken).toBeNull();
+  expect(fake.signOut).toHaveBeenCalledWith({ scope: "local" });
 });
-it("expires the registration passphrase while allowing email verification", async () => {
-  vi.useFakeTimers();
-  try {
-    fake.signUp.mockResolvedValue({
-      data: { user, session: null },
-      error: null,
-    });
-    await useAuthStore.getState().signUp("alice@example.test", "long registration passphrase");
-    expect(useAuthStore.getState().isAwaitingOtp).toBe(true);
-    await vi.advanceTimersByTimeAsync(600_001);
-    expect(useAuthStore.getState().tempRegistrationPassword).toBeNull();
-    fake.verifyOtp.mockResolvedValue({ data: { user, session }, error: null });
-    expect(await useAuthStore.getState().verifySignUpOtp("123456")).toBe(true);
-    expect(useAuthStore.getState().vaultKey).toBeNull();
-    expect(useAuthStore.getState().authSuccessMessage).toContain("Cuenta confirmada");
-  } finally {
-    vi.useRealTimers();
-  }
+it("never retains registration password in RAM and asks to sign in after OTP confirmation", async () => {
+  fake.signUp.mockResolvedValue({ data: { user, session: null }, error: null });
+  await useAuthStore.getState().signUp("alice@example.test", "long registration passphrase");
+  expect(useAuthStore.getState().isAwaitingOtp).toBe(true);
+  fake.verifyOtp.mockResolvedValue({ data: { user, session }, error: null });
+  expect(await useAuthStore.getState().verifySignUpOtp("123456")).toBe(true);
+  expect(useAuthStore.getState().vaultKey).toBeNull();
+  expect(useAuthStore.getState().authSuccessMessage).toContain("Cuenta confirmada");
 });
-it("handles OTP resend failures, invalid input and cancellation", async () => {
+it("handles OTP resend failures, invalid input, breached password and cancellation", async () => {
   const auth = useAuthStore.getState();
   expect(await auth.resendSignUpOtp()).toBe(false);
   expect(await auth.verifySignUpOtp("wrong")).toBe(false);
   auth.clearError();
   expect(useAuthStore.getState().error).toBeNull();
+  fake.assertNotBreached.mockRejectedValueOnce(new Error("filtraciones"));
+  await auth.signUp(user.email!, "long breached passphrase");
+  expect(useAuthStore.getState().error).toContain("filtraciones");
+  expect(fake.signUp).not.toHaveBeenCalled();
   fake.signUp.mockResolvedValue({ data: { user, session: null }, error: null });
   await auth.signUp(user.email!, "registration password");
   fake.resend.mockResolvedValueOnce({ error: new Error("offline") }).mockResolvedValueOnce({ error: null });
@@ -140,37 +144,28 @@ it("requires a confirmed second factor before deriving the key", async () => {
   expect(fake.challenge).toHaveBeenLastCalledWith({ factorId: "factor", code: "123456" });
   expect(useAuthStore.getState().vaultKey).not.toBeNull();
 });
-
 it.each([
   { data: { user: { ...user, identities: [] }, session: null }, error: null },
   { data: { user: null }, error: { code: "email_exists", message: "Already registered" } },
   { data: { user: null }, error: { code: "user_already_exists", message: "Duplicate" } },
   { data: { user: null }, error: new Error("User already registered") },
-])("never stores a registration secret or enables resend for an existing account (%#)", async (result) => {
+])("returns a neutral anti-enumeration response for an existing account (%#)", async (result) => {
   fake.signUp.mockResolvedValueOnce(result);
   const auth = useAuthStore.getState();
-  expect(await auth.signUp(user.email!, "long registration passphrase")).toBe("existing");
+  await auth.signUp(user.email!, "long registration passphrase");
   expect(useAuthStore.getState()).toMatchObject({
-    isAwaitingOtp: false,
-    otpEmail: null,
-    tempRegistrationPassword: null,
-    registrationExpiresAt: null,
+    isAwaitingOtp: true,
+    otpEmail: user.email,
     isLoading: false,
-    error: expect.stringContaining("Ya existe una cuenta"),
+    error: null,
+    authSuccessMessage: expect.stringContaining("Si el correo es elegible"),
   });
-  expect(await auth.resendSignUpOtp()).toBe(false);
-  expect(fake.resend).not.toHaveBeenCalled();
   expect(fake.signIn).not.toHaveBeenCalled();
 });
-
-it("accepts a genuine email registration and preserves unrelated provider errors", async () => {
+it("preserves unrelated provider errors during signUp", async () => {
   const auth = useAuthStore.getState();
   fake.signUp.mockResolvedValueOnce({ data: {}, error: new Error("offline") });
   await auth.signUp(user.email!, "long registration passphrase");
   expect(useAuthStore.getState().error).toBe("offline");
   expect(useAuthStore.getState().isAwaitingOtp).toBe(false);
-  fake.signUp.mockResolvedValueOnce({ data: { user: { ...user, identities: [{ provider: "email" }] }, session: null } });
-  await auth.signUp(user.email!, "long registration passphrase");
-  expect(useAuthStore.getState().isAwaitingOtp).toBe(true);
-  auth.cancelOtpFlow();
 });

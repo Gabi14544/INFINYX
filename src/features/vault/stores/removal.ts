@@ -1,7 +1,6 @@
 import { vaultAccess } from "../../../shared/lib/vaultAccess";
 import { sensitiveGeneration } from "../../../shared/lib/sensitiveState";
-import { useDownloadAuthStore } from "./useDownloadAuthStore";
-import { activeVault, downloadPassword, message, type VaultActions, type GetVault, type SetVault } from "./vaultSession";
+import { activeVault, downloadAuthToken, message, type VaultActions, type GetVault, type SetVault } from "./vaultSession";
 
 export function removal(set: SetVault, get: GetVault): Pick<VaultActions, "deleteDocument" | "deleteDocumentsBatch"> {
   return {
@@ -14,15 +13,15 @@ export function removal(set: SetVault, get: GetVault): Pick<VaultActions, "delet
       set({ isLoading: true, error: null });
       try {
         const { check } = activeVault();
-        const password = suppliedPassword ?? downloadPassword();
+        const authToken = suppliedPassword ? undefined : downloadAuthToken();
         for (let offset = 0; offset < uniqueIds.length; offset += 50) {
           check();
           const chunk = uniqueIds.slice(offset, offset + 50);
-          const result = await vaultAccess<{
-            ok: true;
-            deletedIds: string[];
-            failedIds: string[];
-          }>("delete-batch", password, { documentIds: chunk });
+          const result = await vaultAccess<{ ok: true; deletedIds: string[]; failedIds: string[] }>(
+            "delete-batch",
+            suppliedPassword,
+            authToken ? { documentIds: chunk, authToken } : { documentIds: chunk },
+          );
           check();
           const expected = new Set(chunk);
           const returned = [...result.deletedIds, ...result.failedIds];
@@ -30,7 +29,6 @@ export function removal(set: SetVault, get: GetVault): Pick<VaultActions, "delet
             throw new Error("Resultado de borrado inválido. Actualiza el catálogo.");
           const removed = new Set(result.deletedIds);
           deleted += removed.size;
-          useDownloadAuthStore.getState().setDownloadSessionPassword(password);
           set((state) => ({
             documents: state.documents.filter((doc) => !removed.has(doc.id)),
           }));
@@ -56,7 +54,7 @@ export function removal(set: SetVault, get: GetVault): Pick<VaultActions, "delet
       set({ isLoading: true, error: null });
       try {
         const { check } = activeVault();
-        await vaultAccess("delete", downloadPassword(), { documentId: id });
+        await vaultAccess("delete", undefined, { documentId: id, authToken: downloadAuthToken() });
         check();
         set((state) => ({
           documents: state.documents.filter((d) => d.id !== id),

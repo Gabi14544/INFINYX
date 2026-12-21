@@ -2,6 +2,7 @@ import { type ReactNode, useState } from "react";
 import { CircleCheck, KeyRound, LogOut, Monitor, Plus, Smartphone } from "lucide-react";
 import Usage from "./Usage";
 import ChangeKeys from "./ChangeKeys";
+import UnenrollFactorForm from "./UnenrollFactorForm";
 import { supabase } from "../../shared/lib/supabase";
 import { useAuthStore } from "../auth/stores/useAuthStore";
 
@@ -117,23 +118,7 @@ export default function Security({ configured, setupControls, notice }: Props) {
           </form>
         )}
         {verified.map((f) => (
-          <p className="factor-row" key={f.id}>
-            <span>{f.friendly_name || "Autenticador"}</span>
-            <button
-              disabled={busy}
-              onClick={() => {
-                if (confirm("¿Retirar este factor de tu cuenta?"))
-                  void run(async () => {
-                    const { error } = await supabase.auth.mfa.unenroll({ factorId: f.id });
-                    if (error) throw error;
-                    await supabase.auth.refreshSession();
-                    return "Factor retirado.";
-                  });
-              }}
-            >
-              Retirar
-            </button>
-          </p>
+          <UnenrollFactorForm key={f.id} factorId={f.id} label={f.friendly_name || "Autenticador"} busy={busy} run={run} />
         ))}
       </section>
       <section className="panel session-card" aria-labelledby="session-heading">

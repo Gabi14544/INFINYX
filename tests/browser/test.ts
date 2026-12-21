@@ -3,6 +3,8 @@ import { mkdirSync, writeFileSync } from "node:fs";
 export { expect } from "@playwright/test";
 export const test = base.extend({
   page: async ({ page }, runTest, testInfo) => {
+    // Keep browser tests deterministic and offline-safe for HIBP k-anonymity lookups.
+    await page.route("https://api.pwnedpasswords.com/**", (route) => route.fulfill({ status: 200, body: "" }));
     if (process.env.BROWSER_COVERAGE === "1") {
       let n = 0;
       await page.exposeFunction("collectNavigationCoverage", (data: unknown) => {
