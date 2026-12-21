@@ -77,22 +77,23 @@ los datos, usuarios, claves y dominios de producción. No mezcles clientes anter
 con este backend. La papelera se cifra y solo el cliente actualizado comunica la retirada.
 
 - En un proyecto nuevo aplicá todas las migraciones en orden mediante la CLI.
-  En un ensayo 3.0 ya actualizado revisá que solo estén pendientes las cuatro
-  `20261216*.sql`. Ante diferencias de historial, detené la actualización y revisá el esquema.
+  En un entorno 3.0 ya actualizado revisá que solo estén pendientes las seis
+  `20261216*.sql` y `20261221*.sql`. Ante diferencias de historial, detené la
+  actualización y revisá el esquema.
 - Configurá Auth, correo, TOTP y las redirecciones según el README.
 - En Edge Functions configurá `VAULT_ALLOWED_ORIGINS` con el origen exacto de ensayo
-  sin barra final. Generá `SHARE_PEPPER` y `SHARE_CLEANUP_KEY` con dos ejecuciones
-  independientes de `openssl rand -hex 32`. Guardá cada valor como secreto de servidor.
-  Las funciones usan las variables internas SUPABASE_URL, SUPABASE_ANON_KEY y
-  SUPABASE_SERVICE_ROLE_KEY. Confirmá que estén disponibles en el entorno.
-  El cliente admite la clave pública sb_publishable_… en VITE_SUPABASE_ANON_KEY.
+  sin barra final. Generá `SHARE_PEPPER`, `SHARE_CLEANUP_KEY` y `VAULT_CLEANUP_SECRET`
+  con tres ejecuciones independientes de `openssl rand -hex 32`. Guardá cada valor como
+  secreto de servidor. Las funciones usan las variables internas SUPABASE_URL,
+  SUPABASE_ANON_KEY y SUPABASE_SERVICE_ROLE_KEY. Confirmá que estén disponibles en el
+  entorno. El cliente admite la clave pública sb_publishable_… en VITE_SUPABASE_ANON_KEY.
 
 ```bash
 pnpm exec supabase link --project-ref "$REF_ENSAYO"
 pnpm exec supabase db push --linked --dry-run
 # Revisar la lista antes de aplicar.
 pnpm exec supabase db push --linked
-for funcion in vault-access share-management share-access share-cleanup
+for funcion in vault-access vault-cleanup share-management share-access share-cleanup
 do
   pnpm exec supabase functions deploy "$funcion" --project-ref "$REF_ENSAYO"
 done
@@ -100,10 +101,13 @@ done
 
 - Habilitá pg_cron, pg_net y Vault en el proyecto de ensayo. En Vault creá
   `infinyx_project_url` con https://REF.supabase.co usando la referencia real de
-  ensayo sin barra final y `infinyx_cleanup_key` con el mismo valor de SHARE_CLEANUP_KEY.
-  Ejecutá [la programación](../supabase/operations/share-cleanup.sql) en el editor SQL.
-  Verificá el trabajo infinyx-share-cleanup en Cron y la respuesta HTTP 200 de la
-  función en sus registros. Un trabajo SQL que se encola con éxito puede fallar en HTTP.
+  ensayo sin barra final, `infinyx_cleanup_key` con el mismo valor de SHARE_CLEANUP_KEY
+  e `infinyx_vault_cleanup_secret` con el mismo valor de VAULT_CLEANUP_SECRET.
+  Ejecutá [la programación de accesos](../supabase/operations/share-cleanup.sql) y
+  [la limpieza de bóveda](../supabase/operations/vault-cleanup.sql) en el editor SQL.
+  Verificá los trabajos `infinyx-share-cleanup` e `infinyx-vault-cleanup` en Cron y la
+  respuesta HTTP 200 de ambas funciones en sus registros. Un trabajo SQL que se encola
+  con éxito puede fallar en HTTP.
 - Configurá el proyecto independiente de Pages con la rama Infinyx_prueba,
   raíz del repositorio, `pnpm build` y `dist`. Usá NODE_VERSION=24.22.1,
   PNPM_VERSION=11.25.0, SITE_URL igual al origen real del ensayo,
