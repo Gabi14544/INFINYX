@@ -41,6 +41,7 @@ test("filters align in each library section at all five sizes", async ({ page },
   for (const [width, height] of sizes) {
     await page.setViewportSize({ width, height });
     for (const name of ["Documentos", "Favoritos", "Papelera", "Recientes", "Personal"]) {
+      if (width <= 900) await page.getByRole("button", { name: "Menú" }).click();
       await page.getByRole("button", { name, exact: true }).click();
       const layout = () =>
         page.locator(".filter-fields").evaluate((el) => {

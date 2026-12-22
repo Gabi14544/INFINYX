@@ -1,6 +1,6 @@
 import { Check } from "lucide-react";
 
-const STEPS = ["Acceso", "Recursos", "Vigencia", "Confirmar"];
+const STEPS = ["Acceso", "Recursos", "Duración", "Confirmar"];
 
 export default function WizardStepper({ step }: { step: number }) {
   return (

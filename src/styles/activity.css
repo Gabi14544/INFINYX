@@ -1,30 +1,36 @@
 .activity {
   container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  gap: 12px;
 }
 .metrics,
 .metrics > div,
 .ledger li {
   display: grid;
-  gap: 16px;
+  gap: 14px;
 }
 .metrics {
   grid-template-columns: repeat(3, 1fr);
-  margin-top: 12px;
+  margin-top: 0;
+  flex-shrink: 0;
 }
 .metrics > div {
   grid-template-columns: auto 1fr;
   align-items: center;
-  gap: 4px 18px;
-  padding: 22px;
+  gap: 4px 16px;
+  padding: 14px 18px;
   border: 1px solid var(--edge);
   background: var(--surface);
   border-radius: var(--card);
   color: var(--soft);
-  font-size: 0.9rem;
+  font-size: 0.86rem;
 }
 .metrics strong {
   font:
-    600 2rem/1 Space,
+    600 1.75rem/1 Space,
     sans-serif;
   color: var(--text);
 }
@@ -33,9 +39,9 @@
   place-items: center;
   grid-row: span 2;
   background: color-mix(in srgb, currentColor 10%, var(--surface));
-  width: 46px;
-  height: 46px;
-  border-radius: 14px;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
 }
 .stamp.green {
   color: var(--green);
@@ -47,7 +53,13 @@
   color: var(--aqua);
 }
 body .ledger {
-  padding: clamp(16px, 3vw, 32px);
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 16px 20px;
+  overflow: hidden;
 }
 .ledger header,
 .ledger button,
@@ -59,6 +71,7 @@ body .ledger {
 }
 .ledger header {
   justify-content: space-between;
+  flex-shrink: 0;
 }
 .ledger header span,
 .ledger li div span {
@@ -68,11 +81,18 @@ body .ledger {
   margin-top: 4px;
 }
 .ledger header h2 {
-  margin: 0 0 8px;
+  margin: 0 0 4px;
 }
 .event-filters {
-  padding: 20px 0;
+  padding: 12px 0;
   border-bottom: 1px solid var(--edge);
+  flex-shrink: 0;
+}
+.activity-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 6px;
 }
 .ledger :is(button, input, select) {
   height: var(--control);
@@ -163,5 +183,14 @@ body .ledger {
   }
   .event-filters > * {
     width: 100%;
+  }
+}
+@media (max-width: 900px) {
+  .activity-scroll {
+    overflow: visible;
+    max-height: none;
+  }
+  body .ledger {
+    overflow: visible;
   }
 }

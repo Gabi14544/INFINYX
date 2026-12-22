@@ -103,37 +103,39 @@ export default function Activity({ load }: { load: FetchEvents }) {
           />
           {(filters.day || filters.action) && <button onClick={() => refresh(emptyFilters)}>Limpiar</button>}
         </div>
-        <Timeline events={events} />
-        {state === "loading" && <div className="skeleton">Consultando actividad…</div>}
-        {state === "error" && (
-          <div role="alert">
-            No se pudo cargar la actividad.
+        <div className="activity-scroll ix-scroll">
+          <Timeline events={events} />
+          {state === "loading" && <div className="skeleton">Consultando actividad…</div>}
+          {state === "error" && (
+            <div role="alert">
+              No se pudo cargar la actividad.
+              <button
+                onClick={() => {
+                  status("loading");
+                  retry((n) => n + 1);
+                }}
+              >
+                Reintentar
+              </button>
+            </div>
+          )}
+          {state === "done" && !events.length && (
+            <div className="blank">
+              <History />
+              Sin eventos para mostrar
+            </div>
+          )}
+          {state === "done" && more && (
             <button
               onClick={() => {
                 status("loading");
-                retry((n) => n + 1);
+                move(offset + pageSize);
               }}
             >
-              Reintentar
+              Cargar más
             </button>
-          </div>
-        )}
-        {state === "done" && !events.length && (
-          <div className="blank">
-            <History />
-            Sin eventos para mostrar
-          </div>
-        )}
-        {state === "done" && more && (
-          <button
-            onClick={() => {
-              status("loading");
-              move(offset + pageSize);
-            }}
-          >
-            Cargar más
-          </button>
-        )}
+          )}
+        </div>
       </section>
     </div>
   );

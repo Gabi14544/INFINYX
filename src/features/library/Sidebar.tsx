@@ -85,16 +85,18 @@ export default function Sidebar({
         <small>ADMINISTRACIÓN</small>
         {group(sections.slice(4), icons.slice(4))}
         <small>CARPETAS</small>
-        {folders.map((x) => (
-          <button key={x} aria-pressed={folder === x} onClick={() => navigate("Documentos", x)}>
-            <Folder size={17} />
-            <span>{x}</span>
-          </button>
-        ))}
+        <div className="rail-folders ix-scroll">
+          {folders.map((x) => (
+            <button key={x} aria-pressed={folder === x} onClick={() => navigate("Documentos", x)}>
+              <Folder size={17} />
+              <span>{x}</span>
+            </button>
+          ))}
+        </div>
         <button disabled={disabled} onClick={create}>
           ＋ Nueva carpeta
         </button>
-        {toolbar && <div className="drawer-footer">{toolbar}</div>}
+        {mobileOpen && toolbar && <div className="drawer-footer">{toolbar}</div>}
       </aside>
     </>
   );

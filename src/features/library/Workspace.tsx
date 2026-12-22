@@ -6,6 +6,7 @@ import type { VaultDocument } from "../../shared/types";
 import { formatSize } from "../vault/utils/formatters";
 import { type Library, type Save, tools, defaults, selectDocs, size } from "./model";
 import FolderModal from "./FolderModal";
+import DeleteFolderModal from "./DeleteFolderModal";
 import CatalogTable from "./CatalogTable";
 import Editor from "./Editor";
 import { useSaveNotice } from "./useSaveNotice";
@@ -18,7 +19,7 @@ interface Props {
   library: Library;
   save: Save;
   disabled?: boolean;
-  footer?: ReactNode | ((section: string, visible: VaultDocument[]) => ReactNode);
+  footer?: ReactNode | ((section: string, visible: VaultDocument[], folder: string) => ReactNode);
   toolbar: ReactNode;
   actions: ReactNode;
   notice?: ReactNode;
@@ -50,9 +51,9 @@ export default function Workspace({
     go(0);
     filter(value);
   }
-  const [grid, toggle] = useState(false);
   const [editing, choose] = useState<VaultDocument>();
   const [rename, setRename] = useState<string>();
+  const [deleteFolder, setDeleteFolder] = useState<string>();
   const { save, toast } = useSaveNotice(persist);
   const favorites = docs.filter((d) => library.items[d.id]?.star && !library.items[d.id]?.trashed).length;
   const search = useRef<HTMLInputElement>(null);
@@ -63,7 +64,17 @@ export default function Workspace({
   const current = Math.min(last, page);
   const rows = visible.slice(current * 50, current * 50 + 50);
   const bytes = docs.reduce((n, d) => n + size(d), 0);
-  const footerAction = typeof footer === "function" ? footer(section, visible) : footer;
+  const footerAction =
+    section === "Documentos" && folder ? (
+      <button type="button" className="danger-btn" disabled={disabled} onClick={() => setDeleteFolder(folder)}>
+        Borrar carpeta
+      </button>
+    ) : typeof footer === "function" ? (
+      footer(section, visible, folder)
+    ) : (
+      footer
+    );
+  const isFlowScroll = section === "Seguridad" || section === "Ajustes" || section === "Resumen";
   function navigate(next: string, nextFolder = "") {
     set({ ...defaults, section: next, folder: nextFolder });
     setMobileOpen(false);
@@ -108,18 +119,20 @@ export default function Workspace({
         folders={library.folders}
         create={() => { setMobileOpen(false); setRename(""); }}
       />
-      <main className="desk">
-        <small>BÓVEDA / {section.toUpperCase()}</small>
-        <div className="tools desk-head">
-          <h1>{folder || (section === "Documentos" ? "Documentos protegidos" : section)}</h1>
-          {folder && (
-            <button disabled={disabled} onClick={() => setRename(folder)}>
-              Renombrar carpeta
-            </button>
-          )}
-          {showDocumentTools && <div className="desk-actions">{actions}</div>}
+      <main className={isFlowScroll ? "desk desk-scroll" : "desk"}>
+        <div className="desk-top">
+          <small>BÓVEDA / {section.toUpperCase()}</small>
+          <div className="tools desk-head">
+            <h1>{folder || (section === "Documentos" ? "Documentos protegidos" : section)}</h1>
+            {folder && (
+              <button disabled={disabled} onClick={() => setRename(folder)}>
+                Renombrar carpeta
+              </button>
+            )}
+            {showDocumentTools && <div className="desk-actions">{actions}</div>}
+          </div>
+          {showDocumentTools && notice}
         </div>
-        {showDocumentTools && notice}
         {toast && (
           <div className="save-toast" role="status">
             {toast}
@@ -137,31 +150,45 @@ export default function Workspace({
             }}
           />
         )}
-        {section === "Resumen" ? (
-          <div className="steps">
-            {[
-              ["Documentos", docs.length],
-              ["Últimas versiones", formatSize(bytes)],
-              ["Carpetas", library.folders.length],
-            ].map(([k, v]) => (
-              <article key={k}>
-                <small>{k}</small>
-                <h2>{v}</h2>
-              </article>
-            ))}
-          </div>
-        ) : (
-          (extra?.(section) ?? (
-            <>
-              <FilterBar count={visible.length} {...{ filters, set, search, grid, toggle }} clear={() => navigate(section, folder)} />
-              {section === "Papelera" && <p>Los documentos se conservan hasta su eliminación definitiva. Siguen ocupando espacio.</p>}
-              <CatalogTable
-                {...{ docs, visible, rows, grid, loading, library, save, disabled, last, current, go, selectPage, row, choose }}
-                footerAction={showDocumentTools ? footerAction : null}
-              />
-            </>
-          ))
+        {deleteFolder && (
+          <DeleteFolderModal
+            folder={deleteFolder}
+            library={library}
+            save={save}
+            close={() => setDeleteFolder(undefined)}
+            done={() => {
+              setDeleteFolder(undefined);
+              navigate("Documentos", "");
+            }}
+          />
         )}
+        <div className={isFlowScroll ? "desk-flow" : "desk-stage"}>
+          {section === "Resumen" ? (
+            <div className="steps">
+              {[
+                ["Documentos", docs.length],
+                ["Últimas versiones", formatSize(bytes)],
+                ["Carpetas", library.folders.length],
+              ].map(([k, v]) => (
+                <article key={k}>
+                  <small>{k}</small>
+                  <h2>{v}</h2>
+                </article>
+              ))}
+            </div>
+          ) : (
+            (extra?.(section) ?? (
+              <>
+                <FilterBar count={visible.length} {...{ filters, set, search }} clear={() => navigate(section, folder)} />
+                {section === "Papelera" && <p className="trash-note">Los documentos se conservan hasta su eliminación definitiva. Siguen ocupando espacio.</p>}
+                <CatalogTable
+                  {...{ docs, visible, rows, loading, library, save, disabled, last, current, go, selectPage, row, choose }}
+                  footerAction={showDocumentTools ? footerAction : null}
+                />
+              </>
+            ))
+          )}
+        </div>
         {editing && <Editor doc={editing} library={library} save={save} close={() => choose(undefined)} />}
       </main>
     </div>

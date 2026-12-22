@@ -1,19 +1,17 @@
-import { Search, List, LayoutGrid, ArrowUp, ArrowDown, SlidersHorizontal, X, ChevronDown } from "lucide-react";
+import { Search, ArrowUp, ArrowDown, SlidersHorizontal, X, ChevronDown } from "lucide-react";
 import type { RefObject } from "react";
 import type { Filters } from "./model";
 type Props = {
   filters: Filters;
   set: (f: Filters) => void;
   search: RefObject<HTMLInputElement | null>;
-  grid: boolean;
-  toggle: (v: boolean) => void;
   clear: () => void;
   count: number;
 };
 const types = { pdf: "PDF", "image/": "Imágenes", "text/": "Texto", zip: "ZIP" };
 const versions = { one: "Una versión", multi: "Varias versiones" };
 
-export default function FilterBar({ filters: f, set, search, grid, toggle, clear, count }: Props) {
+export default function FilterBar({ filters: f, set, search, clear, count }: Props) {
   const fields: [keyof Filters, string | undefined][] = [
     ["q", f.q],
     ["since", f.since && "Desde " + f.since],
@@ -51,9 +49,6 @@ export default function FilterBar({ filters: f, set, search, grid, toggle, clear
           onClick={() => set({ ...f, ascending: !f.ascending })}
         >
           {f.ascending ? <ArrowUp size={18} /> : <ArrowDown size={18} />}
-        </button>
-        <button aria-label={grid ? "Lista" : "Cuadrícula"} onClick={() => toggle(!grid)}>
-          {grid ? <List size={18} /> : <LayoutGrid size={18} />}
         </button>
       </div>
       <details>

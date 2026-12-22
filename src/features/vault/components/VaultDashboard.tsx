@@ -73,23 +73,14 @@ export default function VaultDashboard() {
     if (passwordStatus === "missing") requestSetup();
     else setBulkDeleteMode(mode);
   }
-  function renderFooter(section: string) {
-    if (section === "Documentos" && documents.length > 0) {
-      return (
-        <button className="danger-btn" disabled={blocked || isLoading} onClick={() => remove("all")}>
-          Borrar todo
-        </button>
-      );
-    }
-    if (section === "Papelera" && trashedDocs.length > 0) {
-      return (
-        <button className="danger-btn" disabled={blocked || isLoading} onClick={() => remove("trash")}>
-          Vaciar papelera
-        </button>
-      );
-    }
+  function renderFooter(section: string, _visible: unknown, folder = "") {
+    if (section === "Documentos" && !folder && documents.length > 0)
+      return <button className="danger-btn" disabled={blocked || isLoading} onClick={() => remove("all")}>Borrar todo</button>;
+    if (section === "Papelera" && trashedDocs.length > 0)
+      return <button className="danger-btn" disabled={blocked || isLoading} onClick={() => remove("trash")}>Vaciar papelera</button>;
     return null;
   }
+  const compactAuth = passwordStatus === "configured" && !setupNotice && phase === "ready" && !warning;
   return (
     <div>
       <Workspace
@@ -105,9 +96,7 @@ export default function VaultDashboard() {
         }
         toolbar={
           <>
-            <button onClick={() => useAuthStore.getState().lockVaultInMemory("Bóveda bloqueada. Vuelve a identificarte.")}>
-              Bloquear
-            </button>
+            <button onClick={() => useAuthStore.getState().lockVaultInMemory("Bóveda bloqueada. Vuelve a identificarte.")}>Bloquear</button>
             <button onClick={handleSignOut}>Cerrar Sesión</button>
           </>
         }
@@ -125,12 +114,19 @@ export default function VaultDashboard() {
         }
         notice={
           <>
-            <section className="panel tools">
-              <ShieldCheck size={18} />
-              {passwordStatus === "configured" ? <span>Contraseña de descarga y eliminación configurada.</span> : setupControls}
-              {setupNotice && <p>{setupNotice}</p>}
-              {libraryStatus}
-            </section>
+            {compactAuth ? (
+              <div className="auth-pill">
+                <ShieldCheck size={15} />
+                <span>Contraseña de descarga y eliminación configurada.</span>
+              </div>
+            ) : (
+              <section className="panel tools">
+                <ShieldCheck size={18} />
+                {passwordStatus === "configured" ? <span>Contraseña de descarga y eliminación configurada.</span> : setupControls}
+                {setupNotice && <p>{setupNotice}</p>}
+                {libraryStatus}
+              </section>
+            )}
             {error && !uploadOpen && <p role="alert">{error}</p>}
           </>
         }

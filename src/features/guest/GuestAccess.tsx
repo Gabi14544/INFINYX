@@ -25,58 +25,62 @@ export default function GuestAccess({ fragment }: { fragment: string }) {
         </span>
       </header>
       {closed ? (
-        <section className="panel flow guest-closed">
-          <span className="guest-closed-icon" aria-hidden="true">
-            <LockKeyhole size={26} />
-          </span>
-          <h1>Acceso cerrado</h1>
-          <p>Abrí un enlace vigente para volver a entrar.</p>
-        </section>
+        <div className="guest-center">
+          <section className="panel flow guest-closed">
+            <span className="guest-closed-icon" aria-hidden="true">
+              <LockKeyhole size={26} />
+            </span>
+            <h1>Acceso cerrado</h1>
+            <p>Abrí un enlace vigente para volver a entrar.</p>
+          </section>
+        </div>
       ) : session ? (
         <Portal initial={session} end={finish} />
       ) : (
-        <form
-          className="panel flow guest-login"
-          onSubmit={async (e) => {
-            e.preventDefault();
-            const form = e.currentTarget;
-            const code = String(new FormData(form).get("pin"));
-            wait(true);
-            warn("");
-            form.reset();
-            try {
-              start(await enter(fragment, code));
-            } catch (e) {
-              warn(reason(e));
-            } finally {
-              wait(false);
-            }
-          }}
-        >
-          <span className="doc-file-icon guest-login-icon" aria-hidden="true">
-            <KeyRound size={22} />
-          </span>
-          <small>PERSONAL · ACCESO TEMPORAL</small>
-          <h1>Ingresá el código</h1>
-          <p>Usá los 8 dígitos que te envió el propietario. Nunca ingreses tu contraseña.</p>
-          <label>
-            Código de seguridad
-            <input
-              className="pin"
-              type="password"
-              name="pin"
-              inputMode="numeric"
-              pattern="[0-9]{8}"
-              required
-              maxLength={8}
-              autoComplete="one-time-code"
-            />
-          </label>
-          {error && <p role="alert">{error}</p>}
-          <button className="primary" disabled={busy}>
-            {busy ? "Verificando…" : "Verificar acceso"}
-          </button>
-        </form>
+        <div className="guest-center">
+          <form
+            className="panel flow guest-login"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const form = e.currentTarget;
+              const code = String(new FormData(form).get("pin"));
+              wait(true);
+              warn("");
+              form.reset();
+              try {
+                start(await enter(fragment, code));
+              } catch (e) {
+                warn(reason(e));
+              } finally {
+                wait(false);
+              }
+            }}
+          >
+            <span className="doc-file-icon guest-login-icon" aria-hidden="true">
+              <KeyRound size={22} />
+            </span>
+            <small>PERSONAL · ACCESO TEMPORAL</small>
+            <h1>Ingresá el código</h1>
+            <p>Usá los 8 dígitos que te envió el propietario. Nunca ingreses tu contraseña.</p>
+            <label>
+              Código de seguridad
+              <input
+                className="pin"
+                type="password"
+                name="pin"
+                inputMode="numeric"
+                pattern="[0-9]{8}"
+                required
+                maxLength={8}
+                autoComplete="one-time-code"
+              />
+            </label>
+            {error && <p role="alert">{error}</p>}
+            <button className="primary" disabled={busy}>
+              {busy ? "Verificando…" : "Verificar acceso"}
+            </button>
+          </form>
+        </div>
       )}
     </main>
   );

@@ -76,6 +76,19 @@ export function changeFolder(lib: Library, old: string, name: string) {
   if (old) for (const [id, item] of Object.entries(items)) if (item.folder === old) items[id] = { ...item, folder: name };
   return { items, folders: [...lib.folders.filter((x) => x !== old), name].sort() };
 }
+export function removeFolder(lib: Library, name: string): Library {
+  const items: Library["items"] = {};
+  for (const [id, item] of Object.entries(lib.items)) {
+    if (item.folder === name) {
+      const rest = { ...item };
+      delete rest.folder;
+      items[id] = rest;
+    } else {
+      items[id] = item;
+    }
+  }
+  return { folders: lib.folders.filter((f) => f !== name), items };
+}
 export function size(doc: VaultDocument) {
   return doc.latestVersion?.file_size ?? 0;
 }

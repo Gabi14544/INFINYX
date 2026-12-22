@@ -78,8 +78,12 @@ test("folders, favorites, navigation, keyboard and filters", async ({ page }) =>
   await page.getByLabel("Tipo", { exact: true }).selectOption("pdf");
   await expect(page.getByText("Sin resultados")).toBeVisible();
   await page.getByRole("button", { name: "Limpiar" }).click();
-  await page.getByRole("button", { name: "Cuadrícula" }).click();
-  await expect(page.locator(".cards tbody tr")).toHaveCount(2);
+  await page.getByRole("button", { name: "Archivo", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Borrar todo" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Borrar carpeta", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Eliminar carpeta", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Archivo", exact: true })).toHaveCount(0);
+  await expect(page.getByText("Atlas del océano.jpg")).toBeVisible();
   await page.getByRole("button", { name: "Resumen" }).click();
   await expect(page.getByText("Últimas versiones")).toBeVisible();
 });

@@ -9,7 +9,6 @@ type Props = {
   docs: VaultDocument[];
   visible: VaultDocument[];
   rows: VaultDocument[];
-  grid: boolean;
   loading?: boolean;
   library: Library;
   save: Save;
@@ -27,7 +26,6 @@ export default function CatalogTable({
   docs,
   visible,
   rows,
-  grid,
   loading,
   library,
   save,
@@ -66,7 +64,7 @@ export default function CatalogTable({
   }
   const visibleBytes = visible.reduce((n, d) => n + (d.latestVersion?.file_size ?? 0), 0);
   return (
-    <div className={grid ? "catalog cards" : "catalog"}>
+    <div className="catalog">
       {(last > 0 || selectPage) && (
         <div className="tools catalog-toolbar">
           {selectPage && <button onClick={() => selectPage(rows.map((d) => d.id))}>Seleccionar página</button>}
