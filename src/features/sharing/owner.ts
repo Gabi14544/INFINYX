@@ -48,10 +48,12 @@ export async function overview() {
   const { check, vaultKey } = activeVault();
   const data = await manage<Overview>("list", {});
   data.offset = Date.parse(data.now) - Date.now();
-  for (const link of data.links) {
-    const name = await open(vaultKey, "title/" + link.id, link.title).catch(() => null);
-    link.title = typeof name === "string" ? name : "Nombre no disponible";
-  }
+  await Promise.all(
+    data.links.map(async (link) => {
+      const name = await open(vaultKey, "title/" + link.id, link.title).catch(() => null);
+      link.title = typeof name === "string" ? name : "Nombre no disponible";
+    }),
+  );
   check();
   return data;
 }

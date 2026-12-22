@@ -1,12 +1,12 @@
 import FilterBar from "./FilterBar";
 import { useState, useEffect, useRef, type ReactNode } from "react";
-import { Folder, PanelLeft } from "lucide-react";
+import { PanelLeft } from "lucide-react";
 import ThemeToggle from "../../shared/components/ThemeToggle";
 import type { VaultDocument } from "../../shared/types";
 import { formatSize } from "../vault/utils/formatters";
 import { type Library, type Save, tools, defaults, selectDocs, size } from "./model";
 import FolderModal from "./FolderModal";
-import LibraryTools from "./LibraryTools";
+import CatalogTable from "./CatalogTable";
 import Editor from "./Editor";
 import { useSaveNotice } from "./useSaveNotice";
 import Sidebar from "./Sidebar";
@@ -18,7 +18,7 @@ interface Props {
   library: Library;
   save: Save;
   disabled?: boolean;
-  footer?: ReactNode;
+  footer?: ReactNode | ((section: string, visible: VaultDocument[]) => ReactNode);
   toolbar: ReactNode;
   actions: ReactNode;
   notice?: ReactNode;
@@ -45,6 +45,7 @@ export default function Workspace({
   const [filters, filter] = useState(defaults);
   const [page, go] = useState(0);
   const [collapsed, collapse] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
   function set(value: typeof defaults) {
     go(0);
     filter(value);
@@ -52,7 +53,7 @@ export default function Workspace({
   const [grid, toggle] = useState(false);
   const [editing, choose] = useState<VaultDocument>();
   const [rename, setRename] = useState<string>();
-  const {save,toast} = useSaveNotice(persist);
+  const { save, toast } = useSaveNotice(persist);
   const favorites = docs.filter((d) => library.items[d.id]?.star && !library.items[d.id]?.trashed).length;
   const search = useRef<HTMLInputElement>(null);
   const { folder, section } = filters;
@@ -62,48 +63,61 @@ export default function Workspace({
   const current = Math.min(last, page);
   const rows = visible.slice(current * 50, current * 50 + 50);
   const bytes = docs.reduce((n, d) => n + size(d), 0);
-  function navigate(section: string, folder = "") {
-    set({ ...defaults, section, folder });
+  const footerAction = typeof footer === "function" ? footer(section, visible) : footer;
+  function navigate(next: string, nextFolder = "") {
+    set({ ...defaults, section: next, folder: nextFolder });
+    setMobileOpen(false);
+  }
+  function toggleMenu() {
+    if (window.matchMedia("(max-width: 900px)").matches) setMobileOpen((v) => !v);
+    else collapse((v) => !v);
   }
   useEffect(() => {
-    function focus(e: KeyboardEvent) {
+    function onKey(e: KeyboardEvent) {
       if ((e.ctrlKey || e.metaKey) && e.key === "k" && search.current) {
         e.preventDefault();
         search.current.focus();
+      } else if (e.key === "Escape") {
+        setMobileOpen(false);
       }
     }
-    window.addEventListener("keydown", focus);
-    return () => window.removeEventListener("keydown", focus);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, []);
   return (
     <div className={collapsed ? "shell folded" : "shell"}>
       <header className="bar">
-        <a className="brand" href="/">
-          <img width="34" src="/favicon.svg" alt="" /> INFINYX
-        </a>
-        <button aria-label="Menú" aria-expanded={!collapsed} onClick={() => collapse(!collapsed)}>
+        <button className="menu-toggle" aria-label="Menú" aria-expanded={mobileOpen || !collapsed} onClick={toggleMenu}>
           <PanelLeft size={17} />
         </button>
-        <ThemeToggle />
-        {toolbar}
+        <a className="brand" href="/">
+          <img width="32" src="/favicon.svg" alt="" /> INFINYX
+        </a>
+        <div className="bar-right">
+          <ThemeToggle />
+          <div className="bar-desktop-actions">{toolbar}</div>
+        </div>
       </header>
       <Sidebar
         pending={pending}
         showTools={demo || import.meta.env.VITE_ENABLE_SHARING === "1"}
+        mobileOpen={mobileOpen}
+        closeMobile={() => setMobileOpen(false)}
+        toolbar={toolbar}
         {...{ collapsed, favorites, folder, section, navigate, disabled }}
         folders={library.folders}
-        create={() => setRename("")}
+        create={() => { setMobileOpen(false); setRename(""); }}
       />
       <main className="desk">
         <small>BÓVEDA / {section.toUpperCase()}</small>
-        <div className="tools">
+        <div className="tools desk-head">
           <h1>{folder || (section === "Documentos" ? "Documentos protegidos" : section)}</h1>
           {folder && (
             <button disabled={disabled} onClick={() => setRename(folder)}>
               Renombrar carpeta
             </button>
           )}
-          {showDocumentTools && actions}
+          {showDocumentTools && <div className="desk-actions">{actions}</div>}
         </div>
         {showDocumentTools && notice}
         {toast && (
@@ -141,57 +155,14 @@ export default function Workspace({
             <>
               <FilterBar count={visible.length} {...{ filters, set, search, grid, toggle }} clear={() => navigate(section, folder)} />
               {section === "Papelera" && <p>Los documentos se conservan hasta su eliminación definitiva. Siguen ocupando espacio.</p>}
-              {loading ? (
-                <p className="skeleton" role="status">
-                  Abriendo catálogo…
-                </p>
-              ) : !visible.length ? (
-                <div className="blank">
-                  <Folder size={36} />
-                  <h2>{!docs.length ? "Tu bóveda está vacía" : "Sin resultados"}</h2>
-                  <p>{docs.length ? "Cambia la vista o los filtros." : "Sube un archivo de prueba para comenzar."}</p>
-                </div>
-              ) : (
-                <div className={grid ? "catalog cards" : "catalog"}>
-                  {(last > 0 || selectPage) && (
-                    <div className="tools px-3">
-                      {selectPage && <button onClick={() => selectPage(rows.map((d) => d.id))}>Seleccionar página</button>}
-                      {last > 0 && (
-                        <>
-                          <button disabled={!current} onClick={() => go(current - 1)}>
-                            Anterior
-                          </button>
-                          <span>
-                            {current + 1} / {last + 1}
-                          </span>
-                          <button disabled={current === last} onClick={() => go(current + 1)}>
-                            Siguiente
-                          </button>
-                        </>
-                      )}
-                    </div>
-                  )}
-                  <table>
-                    <thead>
-                      <tr>
-                        {["Elegir", "Nombre", "Versión", "SHA-256", "Tamaño", "Fecha", "Acciones"].map((x) => (
-                          <th key={x}>{x}</th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {rows.map((d) =>
-                        row(d, <LibraryTools doc={d} library={library} disabled={disabled} save={save} open={() => choose(d)} />),
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-              )}
+              <CatalogTable
+                {...{ docs, visible, rows, grid, loading, library, save, disabled, last, current, go, selectPage, row, choose }}
+                footerAction={showDocumentTools ? footerAction : null}
+              />
             </>
           ))
         )}
         {editing && <Editor doc={editing} library={library} save={save} close={() => choose(undefined)} />}
-        {showDocumentTools && footer}
       </main>
     </div>
   );

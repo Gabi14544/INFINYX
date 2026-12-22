@@ -1,12 +1,10 @@
 @media (max-width: 900px) {
-  .shell,
   body .login,
   .site .hero,
   .site .steps {
     display: block;
   }
-  .site nav,
-  .rail small {
+  .site nav {
     display: none;
   }
   .orb {
@@ -23,25 +21,6 @@
   body .login h1 {
     font-size: 2.3rem;
   }
-  .rail {
-    flex-direction: row;
-    overflow: auto;
-    padding: 8px;
-  }
-  .rail button {
-    white-space: nowrap;
-  }
-  .shell .bar {
-    gap: 6px;
-  }
-  .bar button {
-    padding: 8px;
-  }
-  .bar .brand {
-    width: 100%;
-  }
-}
-@media (max-width: 1250px) {
   .catalog table,
   .catalog td {
     display: block;
@@ -52,13 +31,13 @@
   }
   .catalog tbody {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 335px), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
   }
   .catalog tr {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    border: 1px solid var(--edge);
+    border-top: 1px solid var(--edge-soft);
     padding: 8px;
     min-width: 0;
   }

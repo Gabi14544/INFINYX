@@ -78,8 +78,11 @@ try {
   await button(page, "Crear enlace").click();
   await check(page.getByText("Acceso temporal creado")).toBeVisible({ timeout: 25000 });
   const [href, pin] = await page.locator(".receipt code").allTextContents();
-  assert(href.startsWith(origin + "/compartir/#") && pin.length === 8);
-  const link = href.split("#")[1].split(".")[0];
+  assert(href.startsWith(origin + "/c/#") && pin.length === 8);
+  const rawFragment = Buffer.from(href.split("#")[1], "base64url");
+  assert.equal(rawFragment.length, 48);
+  const hex = rawFragment.subarray(0, 16).toString("hex");
+  const link = `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
   const snapshot = await admin.storage.from("vault_shares").list(link);
   assert.equal(snapshot.data?.length, 1);
   const object = await admin.storage.from("vault_shares").download(link + "/" + snapshot.data[0].name);

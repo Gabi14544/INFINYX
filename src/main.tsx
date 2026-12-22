@@ -14,7 +14,8 @@ async function start() {
     return;
   }
   try {
-    if (location.pathname.replace(/\/$/, "") === "/compartir") {
+    const path = location.pathname.replace(/\/$/, "");
+    if (path === "/compartir" || path === "/c") {
       // Una segunda invitación en la misma pestaña puede cambiar solo el fragmento.
       window.addEventListener("hashchange", () => location.reload(), { once: true });
       const fragment = location.hash.slice(1);

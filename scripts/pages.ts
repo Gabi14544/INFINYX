@@ -96,7 +96,7 @@ const home = `<section class="hero"><div><small>01 / BÓVEDA PERSONAL</small>
 <section class="steps">${["Cifrado local", "Almacenamiento privado", "Integridad verificable"].map((t, i) => `<article><small>0${i + 1} /</small><h2>${escapeHtml(t)}</h2><p>${escapeHtml(pages["como-funciona"]![3 + i * 2]!)}</p></article>`).join("")}</section>
 <section class="reading"><h2>Antes de empezar</h2>${[2, 4].map((i) => `<details><summary>${escapeHtml(pages["preguntas-frecuentes"]![i]!)}</summary><p>${escapeHtml(pages["preguntas-frecuentes"]![i + 1]!)}</p></details>`).join("")}</section>`;
 function render(html: string, key: string) {
-  if (key === "compartir") return html.replace("<title>", '<meta name="robots" content="noindex, nofollow"><title>');
+  if (key === "compartir" || key === "c") return html.replace("<title>", '<meta name="robots" content="noindex, nofollow"><title>');
   if (key === "demo" || key === "acceso") return html.replace("<title>", '<meta name="robots" content="noindex"><title>');
   if (!Object.hasOwn(pages, key)) key = "404";
   const [rawTitle, rawDesc] = pages[key]!;
@@ -137,7 +137,7 @@ export function staticPages(): Plugin {
     writeBundle(options) {
       const dir = resolve(options.dir || "dist");
       const template = readFileSync(resolve(dir, "index.html"), "utf8");
-      for (const k of [...Object.keys(pages), "demo", "acceso", "compartir"]) {
+      for (const k of [...Object.keys(pages), "demo", "acceso", "compartir", "c"]) {
         const folder = resolve(dir, k === "404" ? "" : k);
         mkdirSync(folder, { recursive: true });
         writeFileSync(resolve(folder, k === "404" ? "404.html" : "index.html"), render(template, k));

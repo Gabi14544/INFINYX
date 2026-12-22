@@ -53,5 +53,7 @@ test("la demo permite simular ambos permisos sin contactar a Supabase", async ({
 test("la ruta de invitados borra el fragmento cuando la función está deshabilitada", async ({ page }) => {
   await page.goto("/compartir/#secreto");
   await expect(page.getByText(/no admite accesos/)).toBeVisible();
+  await page.goto("/c/#secreto");
+  await expect(page.getByText(/no admite accesos/)).toBeVisible();
   expect(page.url()).not.toContain("secreto");
 });

@@ -47,26 +47,16 @@ export default function VaultDashboard() {
   const state = useOverview();
   const { library, save, warning, saving, phase, reload, revision } = useLibrary();
   const blocked = passwordStatus === "loading" || passwordStatus === "error";
+  const trashedDocs = documents.filter((d) => Boolean(library.items[d.id]?.trashed));
+  const modalDocs = bulkDeleteMode === "trash" ? trashedDocs : docsForBulkDelete;
   const setupControls = (
     <>
       {passwordStatusError && <p role="alert">{passwordStatusError}</p>}
-      <button
-        id="setup-password-button"
-        disabled={blocked}
-        onClick={() => {
-          setSetupNotice(null);
-          setSetupOpen(true);
-        }}
-      >
+      <button id="setup-password-button" disabled={blocked} onClick={() => { setSetupNotice(null); setSetupOpen(true); }}>
         Crear contraseña de descarga y eliminación
       </button>
       {passwordStatus === "error" && (
-        <button
-          onClick={() => {
-            setPasswordStatus("loading");
-            setStatusRefresh((n) => n + 1);
-          }}
-        >
+        <button onClick={() => { setPasswordStatus("loading"); setStatusRefresh((n) => n + 1); }}>
           Reintentar comprobación
         </button>
       )}
@@ -79,26 +69,36 @@ export default function VaultDashboard() {
       {phase === "blocked" && <button onClick={() => void reload()}>Sincronizar biblioteca</button>}
     </>
   );
-  function remove(mode: "all" | "selected") {
+  function remove(mode: "all" | "selected" | "trash") {
     if (passwordStatus === "missing") requestSetup();
     else setBulkDeleteMode(mode);
   }
+  function renderFooter(section: string) {
+    if (section === "Documentos" && documents.length > 0) {
+      return (
+        <button className="danger-btn" disabled={blocked || isLoading} onClick={() => remove("all")}>
+          Borrar todo
+        </button>
+      );
+    }
+    if (section === "Papelera" && trashedDocs.length > 0) {
+      return (
+        <button className="danger-btn" disabled={blocked || isLoading} onClick={() => remove("trash")}>
+          Vaciar papelera
+        </button>
+      );
+    }
+    return null;
+  }
   return (
     <div>
-      <Workspace pending={state.data?.inbox.length}
+      <Workspace
+        pending={state.data?.inbox.length}
         docs={documents}
         library={library}
         save={save}
         disabled={phase !== "ready"}
-        footer={
-          documents.length > 0 && (
-            <footer className="danger">
-              <button disabled={blocked || isLoading} onClick={() => remove("all")}>
-                Borrar todo
-              </button>
-            </footer>
-          )
-        }
+        footer={renderFooter}
         loading={isLoading && !documents.length}
         selectPage={(ids) =>
           setSelectedIds((prev) => prev.filter((id) => !ids.includes(id)).concat(ids.every((id) => prev.includes(id)) ? [] : ids))
@@ -134,8 +134,10 @@ export default function VaultDashboard() {
             {error && !uploadOpen && <p role="alert">{error}</p>}
           </>
         }
-        extra={(s) => tools.includes(s) ? <Tools section={s} docs={documents} {...{ state, library, save, revision }} /> :
-          s === "Actividad" ? (
+        extra={(s) =>
+          tools.includes(s) ? (
+            <Tools section={s} docs={documents} {...{ state, library, save, revision }} />
+          ) : s === "Actividad" ? (
             <ServerActivity />
           ) : s === "Seguridad" ? (
             <>
@@ -153,7 +155,7 @@ export default function VaultDashboard() {
           <DocumentRow
             key={doc.id}
             doc={doc}
-            tools={ tools }
+            tools={tools}
             selected={selectedIds.includes(doc.id)}
             busy={isLoading || saving}
             authorizationUnavailable={blocked}
@@ -165,32 +167,30 @@ export default function VaultDashboard() {
           />
         )}
       />
-
       <FileUploadModal open={uploadOpen} onClose={() => setUploadOpen(false)} />
       <DownloadAuthModal
         intent="create"
         open={setupOpen}
-        onClose={() => {
-          setSetupOpen(false);
-          setStatusRefresh((n) => n + 1);
-        }}
+        onClose={() => { setSetupOpen(false); setStatusRefresh((n) => n + 1); }}
         onCreated={() => {
           setPasswordStatus("configured");
           setSetupOpen(false);
           setSetupNotice("Contraseña creada. Se solicitará al autorizar la primera descarga o eliminación.");
         }}
       />
-      <DownloadAuthModal open={authModalOpen}
-        onClose={handleAuthModalClose}
-        onAuthenticated={handleAuthenticated}
-        onRequestSetup={requestSetup}
-      />
+      <DownloadAuthModal open={authModalOpen} onClose={handleAuthModalClose} onAuthenticated={handleAuthenticated} onRequestSetup={requestSetup} />
       <BulkDeleteModal
         open={bulkDeleteMode !== null}
-        docsToDelete={docsForBulkDelete}
+        docsToDelete={modalDocs}
         isDeleteAll={bulkDeleteMode === "all"}
+        isEmptyTrash={bulkDeleteMode === "trash"}
         onClose={() => setBulkDeleteMode(null)}
         onDeleted={() => {
+          if (bulkDeleteMode === "trash" && phase === "ready") {
+            const deleted = new Set(trashedDocs.map((d) => d.id));
+            const nextItems = Object.fromEntries(Object.entries(library.items).filter(([id]) => !deleted.has(id)));
+            void save({ ...library, items: nextItems });
+          }
           setSelectedIds([]);
           setBulkDeleteMode(null);
         }}

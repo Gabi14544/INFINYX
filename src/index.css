@@ -1,11 +1,14 @@
 @import "./styles/exchange.css";
+@import "./styles/sharing-ui.css";
 @import "./styles/preview.css";
 @import "./styles/activity.css";
 @import "./styles/tokens.css";
+@import "./styles/table.css";
 @import "./styles/filters.css";
 @import "./styles/site.css";
 @import "./styles/workspace.css";
 @import "./styles/responsive.css";
+@import "./styles/mobile.css";
 @import "./styles/security.css";
 @tailwind base;
 @tailwind components;
@@ -95,13 +98,20 @@ body .primary,
 .login .primary,
 .panel .primary,
 .shell .primary {
-  background: #245be2;
+  background: var(--primary);
   color: white;
-  border-color: #3670ff;
-  display: inline-block;
+  border-color: var(--primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
 }
-body .primary:hover {
-  background: #1947c5;
+body .primary:hover,
+.panel .primary:hover,
+.shell .primary:hover {
+  background: var(--primary-hover);
+  border-color: var(--primary-hover);
+  color: white;
 }
 @media (prefers-reduced-motion: reduce) {
   *,

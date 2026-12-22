@@ -9,17 +9,20 @@ export async function readVerified(
   suppliedKey: CryptoKey,
   password?: string,
   signal?: AbortSignal,
+  authToken?: string,
 ) {
   const { user, vaultKey, check } = activeVault();
   if (suppliedKey !== vaultKey) throw new Error("Clave de otra sesión.");
   // The server resolves ownership/path and verifies the authorization token (or explicit password) on EVERY request.
   const result =
-    password !== undefined
-      ? await vaultAccess<{ url: string }>("download", password, { versionId: version.versionId })
-      : await vaultAccess<{ url: string }>("download", undefined, {
-          versionId: version.versionId,
-          authToken: downloadAuthToken(),
-        });
+    authToken !== undefined
+      ? await vaultAccess<{ url: string }>("download", undefined, { versionId: version.versionId, authToken })
+      : password !== undefined
+        ? await vaultAccess<{ url: string }>("download", password, { versionId: version.versionId })
+        : await vaultAccess<{ url: string }>("download", undefined, {
+            versionId: version.versionId,
+            authToken: downloadAuthToken(),
+          });
   check();
   const response = await fetch(result.url, {
     signal,

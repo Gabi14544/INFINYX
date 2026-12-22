@@ -18,7 +18,7 @@ export function useTransfers() {
 
   // Estados de selección múltiple y borrado masivo
   const [selectedIdsState, setSelectedIds] = useState<string[]>([]);
-  const [bulkDeleteMode, setBulkDeleteMode] = useState<"selected" | "all" | null>(null);
+  const [bulkDeleteMode, setBulkDeleteMode] = useState<"selected" | "all" | "trash" | null>(null);
 
   const vaultKey = useAuthStore((s) => s.vaultKey);
   const signOut = useAuthStore((s) => s.signOut);

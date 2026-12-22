@@ -1,5 +1,6 @@
 import { computeSHA256, MAX_VAULT_FILE_SIZE_BYTES } from "../../core/crypto/vaultCrypto";
 import { linkKeys, senderKey } from "../../core/crypto/sharing/keys";
+import { decodeShareFragment } from "../../core/crypto/sharing/fragment";
 import { pack, unpack, safeName, encryptFile, decryptFile, type SharedFile } from "../../core/crypto/sharing/content";
 import { call } from "../sharing/api";
 
@@ -20,8 +21,7 @@ async function view(data: Grant, link: string, key: CryptoKey): Promise<Session>
   return { ...data, link, key, items, deadline };
 }
 export async function enter(fragment: string, code: string) {
-  const [link, secret, extra] = fragment.split(".");
-  if (!link || !secret || extra !== undefined) throw Error("Abrí el enlace completo que te enviaron.");
+  const { link, secret } = decodeShareFragment(fragment);
   const { key, proof } = await linkKeys(link, secret);
   const data = await call<Grant>("enter", { link, proof, code });
   return view(data, link, key);

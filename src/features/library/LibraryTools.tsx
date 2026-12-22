@@ -8,17 +8,17 @@ export default function LibraryTools({ doc, library, save, disabled, open }: Pro
   return (
     <>
       <button
-        className="favorite"
+        className="icon-action favorite"
         aria-label={"Favorito " + doc.name}
         aria-pressed={star}
         disabled={disabled}
         title={star ? "Quitar de favoritos" : "Añadir a favoritos"}
         onClick={() => void save(edit(library, doc.id, { star: !star }), true)}
       >
-        <Star size={17} fill={star ? "currentColor" : "none"} />
+        <Star size={15} fill={star ? "currentColor" : "none"} />
       </button>
-      <button aria-label={"Organizar " + doc.name} disabled={disabled} title="Organizar" onClick={open}>
-        <Ellipsis size={17} />
+      <button className="icon-action" aria-label={"Organizar " + doc.name} disabled={disabled} title="Organizar" onClick={open}>
+        <Ellipsis size={15} />
       </button>
     </>
   );

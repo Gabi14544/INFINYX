@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { KeyRound, LockKeyhole } from "lucide-react";
+import { KeyRound, LockKeyhole, ShieldCheck } from "lucide-react";
 import { reason } from "../sharing/api";
 import { enter, type Session } from "./transfers";
 import Portal from "./Portal";
@@ -15,13 +15,20 @@ export default function GuestAccess({ fragment }: { fragment: string }) {
   }, []);
   return (
     <main className="guest exchange">
-      <div className="brand">
-        <img width="39" height="32" src="/favicon.svg" alt="" />
-        INFINYX
-      </div>
+      <header className="guest-topbar">
+        <div className="brand">
+          <img width="34" height="28" src="/favicon.svg" alt="" />
+          INFINYX
+        </div>
+        <span className="pill active guest-e2ee">
+          <ShieldCheck size={14} aria-hidden="true" /> Cifrado de extremo a extremo
+        </span>
+      </header>
       {closed ? (
-        <section className="panel flow">
-          <LockKeyhole />
+        <section className="panel flow guest-closed">
+          <span className="guest-closed-icon" aria-hidden="true">
+            <LockKeyhole size={26} />
+          </span>
           <h1>Acceso cerrado</h1>
           <p>Abrí un enlace vigente para volver a entrar.</p>
         </section>
@@ -46,7 +53,9 @@ export default function GuestAccess({ fragment }: { fragment: string }) {
             }
           }}
         >
-          <KeyRound size={32} />
+          <span className="doc-file-icon guest-login-icon" aria-hidden="true">
+            <KeyRound size={22} />
+          </span>
           <small>PERSONAL · ACCESO TEMPORAL</small>
           <h1>Ingresá el código</h1>
           <p>Usá los 8 dígitos que te envió el propietario. Nunca ingreses tu contraseña.</p>

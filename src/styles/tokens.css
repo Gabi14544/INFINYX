@@ -6,11 +6,37 @@
   --gold: #946000;
   --green: #087457;
   --red: #b32643;
+  --surface-2: #f8fbff;
+  --edge-soft: #e6eef7;
+  --primary: #5b21f6;
+  --primary-hover: #4c1d95;
+  --red-bg: #fef2f4;
+  --red-edge: #f3c6cf;
+  --green-bg: #ecfdf5;
+  --green-edge: #a7f3d0;
+  --amber-bg: #fefce8;
+  --amber-edge: #fde68a;
+  --scroll-thumb: #b9cde2;
+  --scroll-track: #eef4fa;
+  --shadow-card: 0 1px 3px rgba(16, 29, 50, 0.06), 0 8px 24px -14px rgba(16, 29, 50, 0.12);
 }
 :root.dark {
   --gold: #ffc958;
   --green: #50dfb6;
   --red: #ff94a3;
+  --surface-2: #111b30;
+  --edge-soft: #18263a;
+  --primary: #7c3aed;
+  --primary-hover: #6d28d9;
+  --red-bg: rgba(179, 38, 67, 0.18);
+  --red-edge: rgba(255, 148, 163, 0.35);
+  --green-bg: rgba(8, 116, 87, 0.22);
+  --green-edge: rgba(80, 223, 182, 0.32);
+  --amber-bg: rgba(161, 98, 7, 0.22);
+  --amber-edge: rgba(252, 211, 77, 0.32);
+  --scroll-thumb: #2b415d;
+  --scroll-track: #0b1220;
+  --shadow-card: 0 12px 32px -12px rgba(0, 0, 0, 0.65);
 }
 body:has(dialog[open]) {
   overflow: hidden;

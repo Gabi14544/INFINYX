@@ -9,11 +9,12 @@ export interface BulkDeleteModalProps {
   open: boolean;
   docsToDelete: VaultDocument[];
   isDeleteAll: boolean;
+  isEmptyTrash?: boolean;
   onClose: () => void;
   onDeleted: () => void;
 }
 
-export function useBulkDeleteModal({ open, docsToDelete, isDeleteAll, onClose, onDeleted }: BulkDeleteModalProps) {
+export function useBulkDeleteModal({ open, docsToDelete, isDeleteAll, isEmptyTrash = false, onClose, onDeleted }: BulkDeleteModalProps) {
   const user = useAuthStore((s) => s.user);
   const activeToken = useDownloadAuthStore((s) => s.downloadAuthToken);
   const getValidToken = useDownloadAuthStore((s) => s.getValidToken);
@@ -93,6 +94,7 @@ export function useBulkDeleteModal({ open, docsToDelete, isDeleteAll, onClose, o
 
   return {
     isDeleteAll,
+    isEmptyTrash,
     onClose,
     hasAuthorizedSession,
     count,

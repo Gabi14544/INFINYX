@@ -7,6 +7,7 @@ export default function BulkDeleteModal(props: BulkDeleteModalProps) {
   if (!vm) return null;
   const {
     isDeleteAll,
+    isEmptyTrash,
     onClose,
     hasAuthorizedSession,
     count,
@@ -20,6 +21,17 @@ export default function BulkDeleteModal(props: BulkDeleteModalProps) {
     busy,
     error,
   } = vm;
+  const title = isEmptyTrash ? "Vaciar papelera" : isDeleteAll ? "Vaciar bóveda" : "Eliminar seleccionados";
+  const subtitle = isEmptyTrash
+    ? `Eliminación permanente solo de ${count} documento${count === 1 ? "" : "s"} en papelera`
+    : isDeleteAll
+      ? "Eliminación irreversible de toda la bóveda"
+      : `Eliminación permanente de ${count} documento${count === 1 ? "" : "s"}`;
+  const warningTitle = isEmptyTrash
+    ? `¿Deseas vaciar la papelera eliminando estos ${count} documento${count === 1 ? "" : "s"}?`
+    : isDeleteAll
+      ? `¿Deseas vaciar la bóveda eliminando los ${count} documentos?`
+      : `¿Deseas eliminar permanentemente los ${count} documentos seleccionados?`;
   const modalContent = (
     <div
       role="dialog"
@@ -34,7 +46,6 @@ export default function BulkDeleteModal(props: BulkDeleteModalProps) {
         className="flex max-h-[90vh] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl ring-1 ring-sky-500/10 transition-colors dark:border-[#1E293B] dark:bg-[#0D111A] dark:text-[#F8FAFC] dark:shadow-black/80 dark:ring-[#38BDF8]/15"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Cabecera */}
         <div className="flex shrink-0 items-center justify-between border-b border-slate-200 px-6 py-4 dark:border-[#1E293B]">
           <div className="flex items-center gap-3">
             <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-red-50 text-red-600 ring-1 ring-red-200 dark:bg-red-500/10 dark:text-red-400 dark:ring-red-500/30">
@@ -42,13 +53,9 @@ export default function BulkDeleteModal(props: BulkDeleteModalProps) {
             </span>
             <div>
               <h3 id="bulk-delete-modal-title" className="text-lg font-semibold text-slate-900 dark:text-[#F8FAFC]">
-                {isDeleteAll ? "Vaciar bóveda" : "Eliminar seleccionados"}
+                {title}
               </h3>
-              <p className="text-xs text-slate-500 dark:text-[#94A3B8]">
-                {isDeleteAll
-                  ? "Eliminación irreversible de toda la bóveda"
-                  : `Eliminación permanente de ${count} documento${count === 1 ? "" : "s"}`}
-              </p>
+              <p className="text-xs text-slate-500 dark:text-[#94A3B8]">{subtitle}</p>
             </div>
           </div>
           <button
@@ -62,20 +69,15 @@ export default function BulkDeleteModal(props: BulkDeleteModalProps) {
           </button>
         </div>
 
-        {/* Cuerpo */}
         <form onSubmit={handleDelete} className="space-y-4 overflow-y-auto px-6 py-5">
-          {/* Advertencia destructiva */}
           <div className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs leading-relaxed text-red-800 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200">
             <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-red-500 dark:text-red-400" />
             <div>
-              <p className="font-semibold text-red-950 dark:text-red-100">
-                {isDeleteAll
-                  ? `¿Deseas vaciar la bóveda eliminando los ${count} documentos?`
-                  : `¿Deseas eliminar permanentemente los ${count} documentos seleccionados?`}
-              </p>
+              <p className="font-semibold text-red-950 dark:text-red-100">{warningTitle}</p>
               <p className="mt-1 text-red-800/90 dark:text-red-200/90">
-                Esta acción es destructiva e irreversible. Todos los archivos y versiones cifradas se eliminarán de forma permanente tanto
-                de la base de datos como de la nube.
+                {isEmptyTrash
+                  ? "Solo se eliminarán los archivos que están en la papelera. El resto de tu bóveda no se verá afectado."
+                  : "Esta acción es destructiva e irreversible. Todos los archivos y versiones cifradas se eliminarán de forma permanente."}
               </p>
             </div>
           </div>
@@ -173,7 +175,7 @@ export default function BulkDeleteModal(props: BulkDeleteModalProps) {
               ) : (
                 <>
                   <Trash2 className="h-4 w-4" />
-                  {isDeleteAll ? "Vaciar bóveda" : `Eliminar (${count})`}
+                  {isEmptyTrash ? "Vaciar papelera" : isDeleteAll ? "Vaciar bóveda" : `Eliminar (${count})`}
                 </>
               )}
             </button>
