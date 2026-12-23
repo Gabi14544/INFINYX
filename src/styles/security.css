@@ -30,10 +30,10 @@
 }
 .security-grid .stamp { flex: none; }
 .stamp.violet {
-  color: #6942c4;
+  color: var(--gold);
 }
 .dark .stamp.violet {
-  color: #c6a9ff;
+  color: var(--gold);
 }
 .security-grid h2 {
   margin: 0;
@@ -162,7 +162,7 @@
   border-radius: var(--round);
   font-size: 0.92rem;
 }
-@container (width < 860px) {
+@container (width < 980px) {
   .security-grid > .panel {
     grid-column: 1/-1;
     padding: 20px;

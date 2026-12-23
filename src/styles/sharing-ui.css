@@ -8,7 +8,7 @@
 .wiz-step { display: flex; align-items: center; gap: 8px; font-size: 0.82rem; font-weight: 550; color: var(--soft); }
 .wiz-step-dot { width: 26px; height: 26px; flex-shrink: 0; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; border: 1.5px solid var(--edge); background: var(--surface-2); font: 600 0.78rem Jet, monospace; }
 .wiz-step.is-active { color: var(--text); }
-.wiz-step.is-active .wiz-step-dot { background: var(--primary); border-color: var(--primary); color: #fff; }
+.wiz-step.is-active .wiz-step-dot { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
 .wiz-step.is-done { color: var(--green); }
 .wiz-step.is-done .wiz-step-dot { background: var(--green-bg); border-color: var(--green); color: var(--green); }
 .wiz-body-narrow { max-width: 680px; }

@@ -1,8 +1,9 @@
 import { test, expect } from "./test";
 test("comparación de versiones, intercambio y reinicio en pantalla angosta", async ({ page }) => {
   await page.goto("/demo");
-  await page.getByRole("button", { name: "Comparar documentos" }).click();
-  const compare = page.getByRole("main").getByRole("button", { name: "Comparar documentos" });
+  await page.getByRole("button", { name: "Herramientas", exact: true }).click();
+  await page.getByRole("navigation", { name: "Secciones de Herramientas" }).getByRole("button", { name: "Comparar documentos" }).click();
+  const compare = page.getByRole("main").getByRole("button", { name: "Comparar documentos" }).last();
   await expect(compare).toBeDisabled();
   for (const side of ["A", "B"])
     await page.getByRole("combobox", { name: "Archivo " + side }).selectOption({ label: "Notas de la reunión.txt" });
@@ -29,6 +30,7 @@ test("la demo permite simular ambos permisos sin contactar a Supabase", async ({
   });
   await page.goto("/demo");
   const click = async (name: string) => page.getByRole("button", { name, exact: true }).click();
+  await click("Herramientas");
   await click("Acceso temporal");
   await page.getByLabel("Nombre del acceso").fill("Ejemplo");
   await page.getByLabel("Subir archivos").check();

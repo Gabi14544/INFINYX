@@ -12,14 +12,14 @@ interface ThemeState {
 const STORAGE_KEY = "infinyx-theme";
 
 const getInitialTheme = (): Theme => {
-  if (typeof window === "undefined") return "dark";
+  if (typeof window === "undefined") return "light";
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved === "light" || saved === "dark") return saved;
   } catch {
     // Fallback silencioso si localStorage está bloqueado
   }
-  return "dark";
+  return "light";
 };
 
 const applyThemeToDOM = (theme: Theme) => {

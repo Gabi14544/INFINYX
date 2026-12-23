@@ -1,85 +1,75 @@
-/* Mobile drawer navigation, compact typography & 2-line document rows */
+/* Mobile drawer navigation, compact typography & responsive Ivory controls */
 @media (max-width: 900px) {
-  .shell {
-    display: block;
-    min-height: 100svh;
+  .editorial-bar-inner {
+    padding: 0 14px;
   }
-  .shell .bar {
-    position: sticky;
-    top: 0;
-    z-index: 25;
-    height: 52px;
-    padding: 0 12px;
+  .editorial-bar-top {
+    height: 54px;
     gap: 8px;
   }
-  .bar .brand {
-    width: auto;
-    font-size: 0.96rem;
-    gap: 6px;
+  .editorial-bar-top .brand {
+    font-size: 1.08rem;
+    gap: 7px;
   }
-  .bar .brand img {
+  .editorial-bar-top .brand img {
     width: 24px;
+    height: 24px;
   }
+  .editorial-badge,
+  .editorial-status,
   .bar-desktop-actions {
     display: none;
+  }
+  .shell button.menu-toggle {
+    display: inline-flex;
+  }
+  .editorial-tabs {
+    gap: 20px;
+  }
+  .shell button.editorial-tab {
+    padding: 9px 0;
+    font-size: 0.84rem;
   }
   .drawer-backdrop {
     position: fixed;
     inset: 0;
     z-index: 40;
-    background: rgba(4, 9, 18, 0.52);
+    background: rgba(29, 27, 22, 0.36);
     backdrop-filter: blur(2px);
   }
-  .rail {
+  .editorial-drawer {
     position: fixed;
     top: 0;
     bottom: 0;
     left: 0;
     z-index: 50;
-    width: min(82vw, 290px);
+    width: min(84vw, 300px);
+    display: flex;
     flex-direction: column;
     overflow-y: auto;
-    padding: 12px;
+    padding: 14px;
     border-right: 1px solid var(--edge);
     background: var(--surface);
-    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.28);
-    transform: translateX(-105%);
-    transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  .rail[hidden] {
-    display: flex;
-  }
-  .rail.drawer-open {
-    transform: translateX(0);
-  }
-  .rail-folders {
-    flex: 0 0 auto;
-    overflow: visible;
-  }
-  .rail small {
-    display: block;
-    margin: 14px 10px 4px;
-    font-size: 0.7rem;
+    box-shadow: 0 18px 48px rgba(29, 27, 22, 0.25);
   }
   .drawer-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 2px 4px 10px;
-    margin-bottom: 4px;
+    padding: 2px 4px 12px;
     border-bottom: 1px solid var(--edge-soft);
   }
   .drawer-head .brand {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    font-size: 0.98rem;
+    font-size: 1.08rem;
   }
   .drawer-footer {
     display: grid;
-    gap: 6px;
+    gap: 8px;
     margin-top: auto;
-    padding-top: 12px;
+    padding-top: 14px;
     border-top: 1px solid var(--edge-soft);
   }
   .drawer-footer button {
@@ -87,37 +77,45 @@
     justify-content: center;
   }
   .desk {
-    padding: 12px 14px 20px;
+    padding: 18px 14px 32px;
+    gap: 12px;
   }
-  .desk > small {
-    font-size: 0.68rem;
+  .desk > .desk-top > small {
+    font-size: 0.66rem;
   }
   .desk h1 {
-    font-size: 1.32rem;
-    margin: 6px auto 8px 0;
+    font-size: 1.7rem;
   }
-  .desk h2,
-  .panel h2 {
-    font-size: 1.05rem;
+  .ivory-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  body .panel,
-  .catalog,
-  .blank {
-    padding: 14px;
-    margin: 10px 0;
-    font-size: 0.85rem;
+  .ivory-kpis article {
+    padding: 12px 14px;
   }
-  .catalog {
-    padding: 0;
+  .ivory-kpis strong {
+    font-size: 1.35rem;
+  }
+  .subnav {
+    gap: 18px;
+  }
+  .folder-ribbon {
+    gap: 8px;
+  }
+  .view-toggle {
+    margin-left: 0;
   }
   .desk-actions button,
   .shell .primary {
-    padding: 8px 12px;
+    padding: 8px 13px;
     font-size: 0.8rem;
   }
   .catalog-scroll {
     max-height: none;
     overflow: visible;
+  }
+  .catalog tbody tr {
+    gap: 6px 12px;
+    padding: 12px 14px;
   }
   .catalog tbody tr.doc-row {
     height: auto;
@@ -125,7 +123,7 @@
     gap: 6px 10px;
   }
   .catalog td {
-    padding: 2px 0;
+    padding: 2px 4px;
   }
   .doc-check-cell {
     width: auto;

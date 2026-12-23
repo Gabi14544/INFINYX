@@ -13,7 +13,7 @@ body .preview {
   padding: clamp(16px, 3vw, 30px);
   max-height: 92dvh;
   border: 1px solid var(--edge);
-  box-shadow: 0 30px 100px #0004;
+  box-shadow: 0 30px 90px -20px rgba(29, 27, 22, 0.28);
   font-size: 0.9rem;
   overflow-wrap: anywhere;
 }

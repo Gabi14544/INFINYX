@@ -41,7 +41,8 @@ test("two versions, history, encrypted export and offline ZIP recovery", async (
   await page.getByText("Autorizar pestaña", { exact: true }).click();
   expect((await readFile(await (await first).path())).toString()).toBe("first version");
   await page.getByLabel("Cerrar modal").click();
-  await page.getByRole("button", { name: "Ajustes" }).click();
+  await page.getByRole("button", { name: "Administración", exact: true }).click();
+  await page.getByRole("button", { name: "Ajustes", exact: true }).click();
   await page.getByText("Exportar copia cifrada").click();
   const pass = "independent backup passphrase";
   await page.getByLabel("Contraseña de la copia").fill(pass);
@@ -67,10 +68,10 @@ test("folders, favorites, navigation, keyboard and filters", async ({ page }) =>
   await page.getByRole("combobox", { name: "Carpeta", exact: true }).selectOption("Archivo");
   await page.getByRole("button", { name: "Guardar" }).click();
   await page.getByRole("button", { name: "Archivo", exact: true }).click();
-  await expect(page.locator("tbody tr")).toHaveCount(1);
+  await expect(page.locator("[data-doc-item]")).toHaveCount(1);
   await page.getByLabel("Favorito Atlas del océano.jpg").click();
-  await page.getByRole("button", { name: "Favoritos" }).click();
-  await expect(page.locator("tbody tr")).toHaveCount(2);
+  await page.getByRole("button", { name: "Favoritos", exact: true }).click();
+  await expect(page.locator("[data-doc-item]")).toHaveCount(2);
   await page.keyboard.press("Control+k");
   await expect(page.getByRole("searchbox")).toBeFocused();
   await page.getByRole("searchbox").fill("atlas");
@@ -80,10 +81,11 @@ test("folders, favorites, navigation, keyboard and filters", async ({ page }) =>
   await page.getByRole("button", { name: "Limpiar" }).click();
   await page.getByRole("button", { name: "Archivo", exact: true }).click();
   await expect(page.getByRole("button", { name: "Borrar todo" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Borrar carpeta", exact: true }).click();
+  await page.getByRole("group", { name: "Carpetas" }).getByRole("button", { name: "Borrar carpeta", exact: true }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Eliminar carpeta", exact: true }).click();
   await expect(page.getByRole("button", { name: "Archivo", exact: true })).toHaveCount(0);
   await expect(page.getByText("Atlas del océano.jpg")).toBeVisible();
-  await page.getByRole("button", { name: "Resumen" }).click();
+  await page.getByRole("button", { name: "Administración", exact: true }).click();
+  await page.getByRole("button", { name: "Resumen", exact: true }).click();
   await expect(page.getByText("Últimas versiones")).toBeVisible();
 });

@@ -34,7 +34,8 @@ for (const kind of ["masked", "explicit"]) {
 test("download password change gives actionable feedback for each failed step", async ({ page }) => {
   const state = await vaultFixture(page, true);
   await login(page);
-  await page.getByRole("button", { name: "Seguridad" }).click();
+  await page.getByRole("button", { name: "Administración", exact: true }).click();
+  await page.getByRole("button", { name: "Seguridad", exact: true }).click();
   await page.getByText("Cambiar contraseña de descarga").click();
   const panel = page.locator(".password-options");
   const submit = panel.getByRole("button", { name: "Confirmar cambio" });

@@ -30,8 +30,7 @@
 }
 .metrics strong {
   font:
-    600 1.75rem/1 Space,
-    sans-serif;
+    600 1.85rem/1 var(--font-serif);
   color: var(--text);
 }
 .stamp {

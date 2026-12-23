@@ -1,42 +1,52 @@
 :root {
   --control: 44px;
   --round: 10px;
-  --card: 16px;
+  --card: 14px;
   --unit: 8px;
-  --gold: #946000;
-  --green: #087457;
-  --red: #b32643;
-  --surface-2: #f8fbff;
-  --edge-soft: #e6eef7;
-  --primary: #5b21f6;
-  --primary-hover: #4c1d95;
-  --red-bg: #fef2f4;
-  --red-edge: #f3c6cf;
-  --green-bg: #ecfdf5;
-  --green-edge: #a7f3d0;
-  --amber-bg: #fefce8;
-  --amber-edge: #fde68a;
-  --scroll-thumb: #b9cde2;
-  --scroll-track: #eef4fa;
-  --shadow-card: 0 1px 3px rgba(16, 29, 50, 0.06), 0 8px 24px -14px rgba(16, 29, 50, 0.12);
+  --gold: #8a6d2f;
+  --green: #1f4d3f;
+  --red: #9e3f27;
+  --surface-2: #efe8d8;
+  --edge-soft: #ece6d8;
+  --primary: #1f4d3f;
+  --primary-hover: #2f6b58;
+  --red-bg: #faede9;
+  --red-edge: #e7c1b6;
+  --green-bg: #e7f0ec;
+  --green-edge: #b7d3c8;
+  --amber-bg: #f7f0df;
+  --amber-edge: #dfd0a8;
+  --scroll-thumb: #cfc5ad;
+  --scroll-track: #efe8d8;
+  --shadow-card: 0 1px 2px rgba(29, 27, 22, 0.05), 0 14px 32px -20px rgba(60, 50, 20, 0.22);
+  --ext-pdf: #9e3f27;
+  --ext-img: #3c6e91;
+  --ext-sheet: #1f4d3f;
+  --ext-zip: #8a6d2f;
+  --ext-txt: #6b5b8a;
 }
 :root.dark {
-  --gold: #ffc958;
-  --green: #50dfb6;
-  --red: #ff94a3;
-  --surface-2: #111b30;
-  --edge-soft: #18263a;
-  --primary: #7c3aed;
-  --primary-hover: #6d28d9;
-  --red-bg: rgba(179, 38, 67, 0.18);
-  --red-edge: rgba(255, 148, 163, 0.35);
-  --green-bg: rgba(8, 116, 87, 0.22);
-  --green-edge: rgba(80, 223, 182, 0.32);
-  --amber-bg: rgba(161, 98, 7, 0.22);
-  --amber-edge: rgba(252, 211, 77, 0.32);
-  --scroll-thumb: #2b415d;
-  --scroll-track: #0b1220;
-  --shadow-card: 0 12px 32px -12px rgba(0, 0, 0, 0.65);
+  --gold: #e0be78;
+  --green: #6bc4a6;
+  --red: #f09a82;
+  --surface-2: #26221b;
+  --edge-soft: #2b261e;
+  --primary: #6bc4a6;
+  --primary-hover: #84d4b9;
+  --red-bg: rgba(181, 84, 58, 0.18);
+  --red-edge: rgba(240, 154, 130, 0.35);
+  --green-bg: rgba(47, 107, 88, 0.22);
+  --green-edge: rgba(107, 196, 166, 0.35);
+  --amber-bg: rgba(138, 109, 47, 0.22);
+  --amber-edge: rgba(224, 190, 120, 0.35);
+  --scroll-thumb: #463e31;
+  --scroll-track: #191611;
+  --shadow-card: 0 12px 32px -12px rgba(0, 0, 0, 0.55);
+  --ext-pdf: #f09a82;
+  --ext-img: #8fc0e0;
+  --ext-sheet: #6bc4a6;
+  --ext-zip: #e0be78;
+  --ext-txt: #c2b4de;
 }
 body:has(dialog[open]) {
   overflow: hidden;
@@ -45,7 +55,7 @@ body dialog {
   margin: auto;
   color: var(--text);
   background: var(--surface);
-  border-radius: var(--card);
+  border-radius: 18px;
 }
 body dialog.panel {
   width: min(92vw, 460px);
@@ -66,14 +76,18 @@ body .folder-box h2 {
   margin-top: 10px;
 }
 .fav-count {
-  margin-left: auto;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--soft);
   font:
-    500 0.78rem Jet,
+    500 0.72rem Jet,
     monospace;
 }
 .shell button.favorite[aria-pressed="true"] {
-  color: var(--gold);
-  background: color-mix(in srgb, var(--gold) 11%, var(--surface));
+  color: var(--red);
+  background: color-mix(in srgb, var(--red) 10%, var(--surface));
 }
 .favorite[aria-pressed="true"] svg {
   animation: favorite-in 0.22s ease-out;
@@ -85,16 +99,20 @@ body .folder-box h2 {
 }
 .save-toast {
   position: fixed;
-  z-index: 20;
-  inset: auto 20px 20px auto;
-  background: var(--surface);
-  border: 1px solid var(--green);
-  border-radius: var(--round);
-  padding: 12px 18px;
-  color: var(--green);
-  box-shadow: 0 10px 40px #0002;
-  font-size: 0.9rem;
+  z-index: 60;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  background: var(--primary);
+  border: 1px solid var(--primary);
+  border-radius: 999px;
+  padding: 10px 20px;
+  color: var(--on-primary);
+  box-shadow: 0 18px 40px -14px rgba(29, 27, 22, 0.45);
+  font-size: 0.84rem;
+  font-weight: 500;
   pointer-events: none;
+  white-space: nowrap;
 }
 .catalog th {
   white-space: nowrap;

@@ -9,7 +9,7 @@
   background:linear-gradient(115deg,var(--surface),var(--bg)); border:1px solid var(--edge);
   padding:20px; border-radius:16px; display:grid; gap:6px;
 }
-.exchange .totals strong { font:600 2rem Space,sans-serif; }
+.exchange .totals strong { font:600 2rem var(--font-serif); }
 .exchange .panel button, .exchange .tools button, .exchange .flow h2, .timer, .soon {
   display:inline-flex; gap:8px; align-items:center; justify-content:center; min-height:42px;
 }
@@ -35,7 +35,7 @@
 .exchange .permission, .exchange .pick-list label {
   display:flex; gap:12px; align-items:center; cursor:pointer;
 }
-.exchange input[type=checkbox] { width:18px; height:18px; accent-color:#245be2; flex-shrink:0; }
+.exchange input[type=checkbox] { width:18px; height:18px; accent-color:var(--primary); flex-shrink:0; }
 .exchange .permission input { margin-left:auto; }
 .exchange .permission,.exchange .pick-list>div,.guest-file {
   padding:16px; background:var(--bg); border:1px solid var(--edge); border-radius:12px;
@@ -48,7 +48,7 @@
   background:var(--edge); border-radius:8px; overflow:hidden;
 }
 .exchange progress::-webkit-progress-bar { background:var(--edge); }
-.exchange progress::-webkit-progress-value { background:linear-gradient(90deg,#3867ef,var(--aqua)); }
+.exchange progress::-webkit-progress-value { background:var(--primary); }
 .exchange progress::-moz-progress-bar { background:var(--aqua); }
 .exchange .wizard button[aria-pressed=true] { border-color:var(--aqua); background:var(--tint); }
 .exchange .guest-drop input { max-width:100%; }

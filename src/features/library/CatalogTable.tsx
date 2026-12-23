@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { VaultDocument } from "../../shared/types";
 import { formatSize } from "../vault/utils/formatters";
 import type { Library, Save } from "./model";
+import type { ViewMode } from "./FolderRibbon";
 import LibraryTools from "./LibraryTools";
 
 type Props = {
@@ -18,6 +19,8 @@ type Props = {
   go: (page: number) => void;
   selectPage?: (ids: string[]) => void;
   row: (doc: VaultDocument, tools: ReactNode) => ReactNode;
+  card?: (doc: VaultDocument, tools: ReactNode) => ReactNode;
+  viewMode?: ViewMode;
   choose: (doc: VaultDocument) => void;
   footerAction?: ReactNode;
 };
@@ -35,6 +38,8 @@ export default function CatalogTable({
   go,
   selectPage,
   row,
+  card,
+  viewMode = "list",
   choose,
   footerAction,
 }: Props) {
@@ -63,36 +68,46 @@ export default function CatalogTable({
     );
   }
   const visibleBytes = visible.reduce((n, d) => n + (d.latestVersion?.file_size ?? 0), 0);
+  const useCards = viewMode === "cards" && Boolean(card);
+  const toolbar = (last > 0 || selectPage) && (
+    <div className="tools catalog-toolbar">
+      {selectPage && <button onClick={() => selectPage(rows.map((d) => d.id))}>Seleccionar página</button>}
+      {last > 0 && (
+        <>
+          <button disabled={!current} onClick={() => go(current - 1)}>Anterior</button>
+          <span>{current + 1} / {last + 1}</span>
+          <button disabled={current === last} onClick={() => go(current + 1)}>Siguiente</button>
+        </>
+      )}
+    </div>
+  );
   return (
-    <div className="catalog">
-      {(last > 0 || selectPage) && (
-        <div className="tools catalog-toolbar">
-          {selectPage && <button onClick={() => selectPage(rows.map((d) => d.id))}>Seleccionar página</button>}
-          {last > 0 && (
-            <>
-              <button disabled={!current} onClick={() => go(current - 1)}>Anterior</button>
-              <span>{current + 1} / {last + 1}</span>
-              <button disabled={current === last} onClick={() => go(current + 1)}>Siguiente</button>
-            </>
+    <div className={useCards ? "catalog catalog-cards" : "catalog"}>
+      {toolbar}
+      {useCards ? (
+        <div className="cards-grid">
+          {rows.map((d) =>
+            card!(d, <LibraryTools doc={d} library={library} disabled={disabled} save={save} open={() => choose(d)} />),
           )}
         </div>
+      ) : (
+        <div className="catalog-scroll">
+          <table>
+            <thead>
+              <tr>
+                {["Elegir", "Nombre", "Versión", "SHA-256", "Tamaño", "Fecha", "Acciones"].map((x) => (
+                  <th key={x}>{x}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((d) =>
+                row(d, <LibraryTools doc={d} library={library} disabled={disabled} save={save} open={() => choose(d)} />),
+              )}
+            </tbody>
+          </table>
+        </div>
       )}
-      <div className="catalog-scroll">
-        <table>
-          <thead>
-            <tr>
-              {["Elegir", "Nombre", "Versión", "SHA-256", "Tamaño", "Fecha", "Acciones"].map((x) => (
-                <th key={x}>{x}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((d) =>
-              row(d, <LibraryTools doc={d} library={library} disabled={disabled} save={save} open={() => choose(d)} />),
-            )}
-          </tbody>
-        </table>
-      </div>
       <footer className="catalog-footer">
         <span>
           {visible.length} documento{visible.length === 1 ? "" : "s"} · {formatSize(visibleBytes)}

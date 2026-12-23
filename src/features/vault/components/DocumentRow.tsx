@@ -42,7 +42,7 @@ export default function DocumentRow({
 
   return (
     <>
-      <tr className="doc-row">
+      <tr className="doc-row" data-doc-item>
         <td className="doc-check-cell">
           <input
             type="checkbox"
@@ -50,7 +50,7 @@ export default function DocumentRow({
             onChange={() => onToggleSelect(doc.id)}
             disabled={isBusy}
             aria-label={`Seleccionar documento ${doc.name}`}
-            className="h-4 w-4 cursor-pointer rounded accent-[#006c92]"
+            className="h-4 w-4 cursor-pointer rounded accent-[var(--primary)]"
           />
         </td>
 

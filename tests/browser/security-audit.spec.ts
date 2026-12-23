@@ -2,18 +2,19 @@ import AxeBuilder from "@axe-core/playwright";
 import { test, expect } from "./test";
 import { login, vaultFixture } from "./vault-fixture";
 
-for (const theme of ["dark", "light"]) {
+for (const theme of ["light", "dark"]) {
   test.describe(`security in ${theme} mode`, () => {
     test.beforeEach(async ({ page }) => {
       await vaultFixture(page, true);
       await login(page);
-      await page.getByRole("button", { name: "Seguridad" }).click();
+      await page.getByRole("button", { name: "Administración", exact: true }).click();
+      await page.getByRole("button", { name: "Seguridad", exact: true }).click();
       await expect(page.getByText("Configurada", { exact: true })).toBeVisible();
       await expect(page.getByText("Sin activar")).toBeVisible();
       await expect(page.getByRole("button", { name: "Añadir autenticador" })).toHaveCSS("display", "flex");
       await expect(page.getByText(/ocupados/)).toBeVisible();
       await expect(page.getByText("Proteger Nuevo Documento")).toHaveCount(0);
-      if (theme === "light") await page.getByLabel("Cambiar a modo claro").click();
+      if (theme === "dark") await page.getByLabel("Cambiar a modo oscuro").click();
       await expect(page.getByLabel(theme === "dark" ? "Cambiar a modo claro" : "Cambiar a modo oscuro")).toBeVisible();
     });
     test("controls fit desktop and mobile", async ({ page }, info) => {
