@@ -51,18 +51,19 @@ try {
   for (const body of [text, text + "2", text]) {
     await button(page, "Proteger Nuevo Documento").first().click();
     await page.locator("input[type=file]").first().setInputFiles(payload("contrato.txt", body));
-    if (body !== text || (await page.locator("tbody tr").count())) page.once("dialog", (d) => d.accept());
+    if (body !== text || (await page.locator("[data-doc-item]").count())) page.once("dialog", (d) => d.accept());
     await button(page, "Cifrar y subir").click();
     await button(page, "Cerrar y ver en catálogo").click();
   }
-  await button(page, "Comparar documentos").click();
+  await button(page, "Herramientas").click();
+  await page.getByRole("navigation", { name: "Secciones de Herramientas" }).getByRole("button", { name: "Comparar documentos", exact: true }).click();
   for (const part of ["A", "B"])
     await page.getByRole("combobox", { name: "Archivo " + part }).selectOption({ label: "contrato.txt" });
   await page.getByRole("combobox", { name: "Versión B" }).selectOption({ label: "Versión 1" });
-  await button(page.getByRole("main"), "Comparar documentos").click();
+  await button(page.getByRole("main"), "Comparar documentos").last().click();
   await check(page.getByText("Contenido idéntico")).toBeVisible();
   await page.getByRole("combobox", { name: "Versión B" }).selectOption({ label: "Versión 2" });
-  await button(page.getByRole("main"), "Comparar documentos").click();
+  await button(page.getByRole("main"), "Comparar documentos").last().click();
   await check(page.getByText("Contenido diferente")).toBeVisible();
   console.log("PASS: SHA-256 real v1 = v3 y v2 diferente");
   await button(page, "Acceso temporal").click();
@@ -135,13 +136,14 @@ try {
   }
   console.log("PASS: cancelar o confirmar un nombre repetido para crear v2");
   await check(page.getByText("Sin entregas pendientes")).toBeVisible();
-  await button(page, "Documentos").click();
+  await button(page, "Biblioteca").click();
   const pending = page.waitForEvent("download");
   await button(page, "Descargar archivo entrante.txt").click();
   await dialog.getByLabel("Contraseña de descarga y eliminación", { exact: true }).fill(password);
   await button(dialog, "Autorizar pestaña").click();
   assert.equal(await readFile(await (await pending).path(), "utf8"), text + "dos");
   console.log("PASS: bandeja cifrada, rechazo e importación íntegra");
+  await button(page, "Herramientas").click();
   await button(page, "Acceso temporal").click();
   await button(page, "Crear enlace").click();
   await page.getByLabel("Nombre del acceso").fill("Solo entregas");

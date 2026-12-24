@@ -54,8 +54,11 @@ export async function accountChecks(page, admin, email, master) {
   } finally {
     await peer.close();
   }
-  const security = page.getByRole("button", { name: "Seguridad" });
-  await security.click();
+  const openSecurity = async () => {
+    await page.getByRole("button", { name: "Administración", exact: true }).click();
+    await page.getByRole("button", { name: "Seguridad", exact: true }).click();
+  };
+  await openSecurity();
   await expect(page.getByText(/ocupados/)).toBeVisible();
   await page.getByText(/Cambiar maestra/).click();
   const next = randomUUID();
@@ -76,13 +79,13 @@ export async function accountChecks(page, admin, email, master) {
   await expect(page.getByText(/Cambio confirmado/)).toBeVisible({ timeout: 15000 });
   await open(recovered);
   console.log("PASS: Recuperación con OTP local y nuevo acceso");
-  await security.click();
+  await openSecurity();
   await page.getByText("Añadir autenticador").click();
   const secret = await page.locator("form:has([name=code]) code").innerText({ timeout: 5000 });
   await page.getByLabel("Código TOTP").fill(totp(secret));
   await page.getByRole("button", { name: "Verificar", exact: true }).click();
   await expect(page.getByText("Segundo factor verificado.")).toBeVisible();
-  await page.getByRole("button", { name: "Actividad" }).click();
+  await page.getByRole("button", { name: "Actividad", exact: true }).click();
   await expect(page.getByText("Descarga autorizada").first()).toBeVisible();
   console.log("PASS: Alta TOTP y lectura de actividad tras el segundo factor");
 }

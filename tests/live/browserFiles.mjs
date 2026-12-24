@@ -51,7 +51,8 @@ export async function testFiles({ page, id, admin, temporaryFolder }) {
   console.log("PASS: Descarga y descifrado real idénticos al original en Chromium");
   if (process.env.INFINYX_LOCAL_TEST === "1") {
     const replacement = randomUUID();
-    await page.getByRole("button", { name: "Seguridad" }).click();
+    await page.getByRole("button", { name: "Administración", exact: true }).click();
+    await page.getByRole("button", { name: "Seguridad", exact: true }).click();
     const panel = page.locator("details").filter({ hasText: "Cambiar contraseña de descarga" });
     await panel.locator("summary").click();
     await panel.locator("[name=current]").fill(second);
@@ -59,7 +60,7 @@ export async function testFiles({ page, id, admin, temporaryFolder }) {
     await panel.locator("[name=confirm]").fill(replacement);
     await panel.getByRole("button", { name: "Confirmar cambio" }).click();
     await expect(panel.getByRole("status")).toContainText("actualizada", { timeout: 15000 });
-    await page.getByRole("button", { name: "Documentos", exact: true }).click();
+    await page.getByRole("button", { name: "Biblioteca", exact: true }).click();
     await page.getByRole("button", { name: "Descargar archivo browser-check.txt", exact: true }).click();
     const field = dialog.getByLabel("Contraseña de descarga y eliminación", { exact: true });
     const authorize = dialog.getByRole("button", { name: "Autorizar pestaña", exact: true });
@@ -91,7 +92,7 @@ export async function testFiles({ page, id, admin, temporaryFolder }) {
   await page.getByRole("button", { name: "Cifrar y subir", exact: true }).click();
   await expect(page.getByRole("button", { name: "Cerrar y ver en catálogo" })).toBeVisible({ timeout: 30000 });
   await page.getByRole("button", { name: "Cerrar y ver en catálogo" }).click();
-  await expect(page.locator("tbody tr")).toHaveCount(1);
+  await expect(page.locator("[data-doc-item]")).toHaveCount(1);
   await expect(page.getByText("Carpeta cifrada · 3 archivos · ZIP", { exact: true })).toBeVisible();
   console.log("PASS: Carpeta real con subcarpetas y descarte de archivos de sistema");
   const rows = await admin.from("documents").select("*").eq("user_id", id);
@@ -110,12 +111,12 @@ export async function testFiles({ page, id, admin, temporaryFolder }) {
   const star = page.getByLabel("Favorito ClientFolder");
   await star.click();
   await expect(star).toBeEnabled();
-  await page.getByRole("button", { name: "Favoritos" }).click();
+  await page.getByRole("button", { name: "Favoritos", exact: true }).click();
   await expect(star).toHaveAttribute("aria-pressed", "true");
   const profile = await admin.from("profiles").select("library,library_revision").eq("id", id).single();
   assert(profile.data.library_revision > 0 && !profile.data.library.includes("ClientFolder"));
   await star.click();
-  await expect(page.locator("tbody tr")).toHaveCount(0);
+  await expect(page.locator("[data-doc-item]")).toHaveCount(0);
   await page.getByRole("button", { name: "Documentos", exact: true }).click();
   await expect(star).toBeEnabled();
   await expect(star).toHaveAttribute("aria-pressed", "false");
