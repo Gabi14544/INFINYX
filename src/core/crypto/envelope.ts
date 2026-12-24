@@ -7,8 +7,13 @@ export function randomSecret() {
 export async function legacyBytes(pass: string, saltHex: string) {
   const salt = hexToBuffer(saltHex);
   if (!pass || salt.byteLength !== 32) throw Error("Parámetros de migración inválidos.");
-  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveBits"]);
-  return crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: KDF_ITERATIONS }, key, 256);
+  const encoded = new TextEncoder().encode(pass);
+  try {
+    const key = await crypto.subtle.importKey("raw", encoded, "PBKDF2", false, ["deriveBits"]);
+    return await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: KDF_ITERATIONS }, key, 256);
+  } finally {
+    encoded.fill(0);
+  }
 }
 function context(userId: string, kind: Kind) {
   return { userId, documentId: "envelope-v3-" + kind, versionNumber: 3 };

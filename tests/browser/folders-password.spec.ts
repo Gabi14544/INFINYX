@@ -47,7 +47,7 @@ test("explicit setup, single encrypted ZIP, remembered tab authorization and res
     await expect(page.getByText("Carpeta: Clientes", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Cifrar y subir", exact: true }).click();
     await page.getByRole("button", { name: "Cerrar y ver en catálogo" }).click({ timeout: 20000 });
-    await expect(page.locator("tbody tr")).toHaveCount(1);
+    await expect(page.locator("[data-doc-item]")).toHaveCount(1);
     expect(state.uploads).toBe(1);
     expect(state.rows).toHaveLength(1);
     expect(state.versions).toHaveLength(1);
@@ -97,7 +97,7 @@ test("explicit setup, single encrypted ZIP, remembered tab authorization and res
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await page.reload();
     await login(page, false);
-    await expect(page.locator("tbody tr")).toHaveCount(1);
+    await expect(page.locator("[data-doc-item]")).toHaveCount(1);
     await downloadButton.click();
     dialog = page.getByRole("dialog");
     await expect(dialog.getByRole("heading", { name: "Autorizar descarga y eliminación" })).toBeVisible();

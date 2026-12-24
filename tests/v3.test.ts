@@ -1,8 +1,8 @@
 import { expect, it } from "vitest";
-import { encryptBuffer, decryptBuffer, deriveKey, hexToBuffer } from "../src/core/crypto/vaultCrypto";
+import { encryptBuffer, decryptBuffer, deriveKey, hexToBuffer, bufferToBase64 } from "../src/core/crypto/vaultCrypto";
 import { createEnvelope, legacyBytes, randomSecret, openEnvelope, unlockEnvelope } from "../src/core/crypto/envelope";
 import { sealBackup, restoreBackup } from "../src/core/crypto/backup";
-import { empty, edit, changeFolder, selectDocs, sealLibrary, openLibrary, defaults } from "../src/features/library/model";
+import { empty, edit, changeFolder, selectDocs, sealLibrary, openLibrary, validateLibrary, defaults } from "../src/features/library/model";
 import { progress } from "../src/features/vault/components/progress";
 import type { VaultDocument } from "../src/shared/types";
 const pass = "private master test password";
@@ -35,15 +35,37 @@ it("round trips encrypted exports and refuses altered or invalid archives", asyn
   await expect(restoreBackup(raw, pass)).rejects.toThrow();
   await expect(sealBackup(raw, "")).rejects.toThrow();
 });
-it("authenticates organization, owner and revision", async () => {
+it("authenticates organization, owner, revision and validates JSON schema strictly", async () => {
   const key = await legacy();
-  const lib = edit(empty, "doc", { tags: "Private", star: true });
+  const lib = edit(changeFolder(empty, "", "Work"), "doc", { alias: "Doc", folder: "Work", tags: "Private", star: true, trashed: 0 });
   const sealed = await sealLibrary(lib, key, "alice", 1);
   expect(sealed).not.toContain("Private");
-  expect(await openLibrary(sealed, key, "alice", 1)).toEqual(lib);
+  const opened = await openLibrary(sealed, key, "alice", 1);
+  expect(opened).toEqual(lib);
+  expect(Object.getPrototypeOf(opened.items)).toBeNull();
   await expect(openLibrary(sealed, key, "bob", 1)).rejects.toThrow();
   await expect(openLibrary(sealed, key, "alice", 2)).rejects.toThrow();
   await expect(openLibrary("bad", key, "alice", 1)).rejects.toThrow();
+  const invalidPayloads: unknown[] = [
+    null,
+    [],
+    { folders: "bad", items: {} },
+    { folders: [""], items: {} },
+    { folders: ["Dup", "Dup"], items: {} },
+    { folders: [], items: null },
+    { folders: [], items: { constructor: {} } },
+    { folders: [], items: { doc: "bad" } },
+    { folders: [], items: { doc: { alias: 123 } } },
+    { folders: [], items: { doc: { folder: 123 } } },
+    { folders: [], items: { doc: { tags: 123 } } },
+    { folders: [], items: { doc: { star: "yes" } } },
+    { folders: [], items: { doc: { trashed: -1 } } },
+  ];
+  for (const payload of invalidPayloads) expect(() => validateLibrary(payload)).toThrow("Catálogo inválido");
+  // Even authenticated ciphertext with an invalid JSON schema must be rejected by openLibrary.
+  const badBytes = new TextEncoder().encode(JSON.stringify({ folders: [], items: { constructor: {} } }));
+  const badEnc = await encryptBuffer(badBytes.buffer, key, { userId: "alice", documentId: "library-v3", versionNumber: 1 });
+  await expect(openLibrary(`${badEnc.iv}:${bufferToBase64(badEnc.cipherBuffer)}`, key, "alice", 1)).rejects.toThrow("Catálogo inválido");
 });
 it("moves, renames, searches and restores without changing the version identity", () => {
   const docs: VaultDocument[] = Array.from({ length: 23 }, (_, i) => ({

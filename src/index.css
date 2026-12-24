@@ -1,10 +1,16 @@
+@import "./styles/exchange.css";
+@import "./styles/sharing-ui.css";
 @import "./styles/preview.css";
 @import "./styles/activity.css";
 @import "./styles/tokens.css";
+@import "./styles/table.css";
 @import "./styles/filters.css";
 @import "./styles/site.css";
 @import "./styles/workspace.css";
+@import "./styles/ivory.css";
+@import "./styles/cards.css";
 @import "./styles/responsive.css";
+@import "./styles/mobile.css";
 @import "./styles/security.css";
 @tailwind base;
 @tailwind components;
@@ -28,23 +34,26 @@
   font-display: swap;
 }
 :root {
-  --bg: #f5f8fd;
-  --surface: #fff;
-  --text: #101d32;
-  --soft: #485c75;
-  --edge: #ccdaea;
-  --aqua: #006c92;
-  --tint: #e0f2fe;
+  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --bg: #f6f3ec;
+  --surface: #fffdf8;
+  --text: #1d1b16;
+  --soft: #665f50;
+  --edge: #e4ddcc;
+  --aqua: #1f4d3f;
+  --tint: #e7f0ec;
+  --on-primary: #f6f3ec;
   color-scheme: light;
 }
 :root.dark {
-  --bg: #070b14;
-  --surface: #0d1525;
-  --text: #f8fafc;
-  --soft: #a4b6ce;
-  --edge: #23354c;
-  --aqua: #59dcff;
-  --tint: #102b43;
+  --bg: #15130f;
+  --surface: #1d1a14;
+  --text: #f3eee4;
+  --soft: #b8b0a0;
+  --edge: #352f25;
+  --aqua: #6bc4a6;
+  --tint: #1a2f28;
+  --on-primary: #101915;
   color-scheme: dark;
 }
 html body {
@@ -56,25 +65,25 @@ body h1,
 body h2,
 body h3,
 .brand {
-  font-family: Space, sans-serif;
+  font-family: var(--font-serif);
   font-weight: 600;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.015em;
   line-height: 1.12;
 }
 body small {
   font:
-    500 0.74rem Jet,
+    500 0.72rem Jet,
     monospace;
-  letter-spacing: 0.09em;
-  color: var(--aqua);
+  letter-spacing: 0.14em;
+  color: var(--soft);
 }
 body button:disabled {
-  opacity: 0.6;
+  opacity: 0.55;
   cursor: not-allowed;
 }
 body :focus-visible:not(.search-field input) {
   outline: 3px solid var(--aqua) !important;
-  outline-offset: 3px;
+  outline-offset: 2px;
 }
 .site .outline-button,
 .site .primary,
@@ -84,23 +93,30 @@ body :focus-visible:not(.search-field input) {
 .danger button,
 .shell select {
   border: 1px solid var(--edge);
-  border-radius: 10px;
-  padding: 10px 15px;
-  font-size: 0.875rem;
-  font-weight: 550;
+  border-radius: 999px;
+  padding: 9px 16px;
+  font-size: 0.85rem;
+  font-weight: 500;
 }
 body .primary,
 .actions .primary,
 .login .primary,
 .panel .primary,
 .shell .primary {
-  background: #245be2;
-  color: white;
-  border-color: #3670ff;
-  display: inline-block;
+  background: var(--primary);
+  color: var(--on-primary);
+  border-color: var(--primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
 }
-body .primary:hover {
-  background: #1947c5;
+body .primary:hover,
+.panel .primary:hover,
+.shell .primary:hover {
+  background: var(--primary-hover);
+  border-color: var(--primary-hover);
+  color: var(--on-primary);
 }
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -141,11 +157,11 @@ body .primary:hover {
 .panel input,
 .panel select {
   min-width: 0;
-  padding: 12px;
+  padding: 11px 14px;
   border: 1px solid var(--edge);
   background: var(--bg);
   color: var(--text);
-  border-radius: 9px;
+  border-radius: 10px;
 }
 .login a:not(.brand) {
   color: var(--aqua);
@@ -160,8 +176,8 @@ body summary {
   cursor: pointer;
 }
 body [role="alert"] {
-  color: #ac2839;
+  color: #9e3f27;
 }
 .dark body [role="alert"] {
-  color: #ffa5ae;
+  color: #f09a82;
 }

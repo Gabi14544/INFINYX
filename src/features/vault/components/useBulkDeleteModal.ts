@@ -9,13 +9,16 @@ export interface BulkDeleteModalProps {
   open: boolean;
   docsToDelete: VaultDocument[];
   isDeleteAll: boolean;
+  isEmptyTrash?: boolean;
   onClose: () => void;
   onDeleted: () => void;
 }
 
-export function useBulkDeleteModal({ open, docsToDelete, isDeleteAll, onClose, onDeleted }: BulkDeleteModalProps) {
+export function useBulkDeleteModal({ open, docsToDelete, isDeleteAll, isEmptyTrash = false, onClose, onDeleted }: BulkDeleteModalProps) {
   const user = useAuthStore((s) => s.user);
-  const sessionPassword = useDownloadAuthStore((s) => s.downloadSessionPassword);
+  const activeToken = useDownloadAuthStore((s) => s.downloadAuthToken);
+  const getValidToken = useDownloadAuthStore((s) => s.getValidToken);
+  const hasAuthorizedSession = Boolean(activeToken && getValidToken());
   const deleteDocumentsBatch = useVaultStore((s) => s.deleteDocumentsBatch);
 
   const [password, setPassword] = useState("");
@@ -61,7 +64,7 @@ export function useBulkDeleteModal({ open, docsToDelete, isDeleteAll, onClose, o
       return;
     }
 
-    if (!sessionPassword && password.length === 0) {
+    if (!hasAuthorizedSession && password.length === 0) {
       setError("Debes escribir tu contraseña de descarga para autorizar la eliminación.");
       return;
     }
@@ -70,7 +73,7 @@ export function useBulkDeleteModal({ open, docsToDelete, isDeleteAll, onClose, o
 
     try {
       const docIds = docsToDelete.map((doc) => doc.id);
-      const success = await deleteDocumentsBatch(docIds, sessionPassword ?? password);
+      const success = await deleteDocumentsBatch(docIds, hasAuthorizedSession ? undefined : password);
       setPassword("");
 
       if (success) {
@@ -91,8 +94,9 @@ export function useBulkDeleteModal({ open, docsToDelete, isDeleteAll, onClose, o
 
   return {
     isDeleteAll,
+    isEmptyTrash,
     onClose,
-    sessionPassword,
+    hasAuthorizedSession,
     count,
     previewDocs,
     remainingCount,

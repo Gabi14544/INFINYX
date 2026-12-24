@@ -1,0 +1,162 @@
+/* Ivory Editorial — Document cards grid */
+.catalog.catalog-cards {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  overflow: visible;
+  gap: 12px;
+}
+.catalog.catalog-cards .catalog-toolbar {
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.catalog.catalog-cards .catalog-footer {
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  background: var(--surface);
+  margin-top: 6px;
+}
+.cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: 14px;
+}
+.doc-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid var(--edge);
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgba(29, 27, 22, 0.04);
+  transition: transform 180ms ease, box-shadow 220ms ease, border-color 180ms ease;
+  min-width: 0;
+}
+.doc-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--primary) 30%, var(--edge));
+  box-shadow: var(--shadow-card);
+}
+.doc-card[data-deleting="true"] {
+  border-color: var(--amber-edge);
+}
+.doc-card-thumb {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(155deg, color-mix(in srgb, var(--card-accent, var(--ext-sheet)) 13%, var(--surface)), color-mix(in srgb, var(--card-accent, var(--ext-sheet)) 4%, var(--bg)));
+  overflow: hidden;
+}
+.doc-card[data-ext="pdf"] { --card-accent: var(--ext-pdf); }
+.doc-card[data-ext="img"] { --card-accent: var(--ext-img); }
+.doc-card[data-ext="sheet"] { --card-accent: var(--ext-sheet); }
+.doc-card[data-ext="zip"] { --card-accent: var(--ext-zip); }
+.doc-card[data-ext="txt"] { --card-accent: var(--ext-txt); }
+.doc-card-sheet {
+  width: 58px;
+  height: 76px;
+  border-radius: 6px;
+  background: var(--surface);
+  border: 1px solid var(--edge-soft);
+  box-shadow: 0 8px 18px -10px rgba(29, 27, 22, 0.28);
+  padding: 10px 8px 8px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.doc-card-lines {
+  display: grid;
+  gap: 5px;
+}
+.doc-card-lines i {
+  display: block;
+  height: 3px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--text) 14%, transparent);
+}
+.doc-card-lines i:last-child { width: 68%; }
+.doc-card-ext {
+  font: 600 0.64rem Jet, monospace;
+  letter-spacing: 0.06em;
+  color: var(--card-accent, var(--ext-sheet));
+  text-transform: uppercase;
+}
+.doc-card-check {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  border: 1px solid var(--edge);
+}
+.doc-card-version {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  border: 1px solid var(--edge);
+  color: var(--soft);
+  font: 500 0.68rem Jet, monospace;
+}
+.doc-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.doc-card-folder {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.72rem;
+  color: var(--primary);
+  min-width: 0;
+}
+.doc-card-folder span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.doc-card-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.02rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--text);
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+}
+.doc-card-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.75rem;
+  color: var(--soft);
+}
+.doc-card-actions {
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--edge-soft);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+.doc-card-actions .icon-action {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
+}

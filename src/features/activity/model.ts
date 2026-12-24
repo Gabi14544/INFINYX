@@ -1,6 +1,20 @@
 export type Entry = { id: string; action: string; created_at: string };
 export type Filters = { action: string; day: string };
 export const emptyFilters: Filters = { action: "", day: "" };
+const sharingEvents = [
+  ["SHARE_CREATED", "Acceso temporal creado"],
+  ["SHARE_ACCESSED", "Acceso temporal verificado"],
+  ["SHARE_FAILED", "Intento de acceso fallido"],
+  ["SHARE_DOWNLOAD_AUTHORIZED", "Descarga compartida autorizada"],
+  ["SHARE_UPLOAD", "Archivo recibido"],
+  ["SHARE_RESOURCE_REMOVED", "Documento retirado del acceso"],
+  ["SHARE_REVOKED", "Enlace revocado"],
+  ["SHARE_EXPIRED", "Enlace vencido"],
+  ["SHARE_ERROR", "Preparación interrumpida"],
+  ["INBOX_ACCEPTED", "Archivo incorporado"],
+  ["INBOX_REJECTED", "Archivo rechazado"],
+  ["INBOX_EXPIRED", "Entrega vencida"],
+] as const;
 export const actions = [
   { key: "UPLOAD", label: "Documento protegido", category: "Subidas", note: "Versión guardada en la bóveda", color: "green" },
   {
@@ -17,6 +31,13 @@ export const actions = [
     note: "Eliminación definitiva de sus versiones",
     color: "red",
   },
+  ...sharingEvents.map(([key, label]) => ({
+    key,
+    label,
+    category: label,
+    color: "aqua",
+    note: key.startsWith("INBOX") ? "Bandeja de entrada" : "Acceso temporal",
+  })),
 ];
 export function describe(action: string) {
   return (
@@ -37,7 +58,9 @@ export function bounds(day: string) {
 }
 export function filterLocal(events: Entry[], { action, day }: Filters) {
   const range = day && bounds(day);
-  return events.filter((e) => (!action || e.action === action) && (!range || (e.created_at >= range[0] && e.created_at < range[1])));
+  return events.filter(
+    (e) => (!action || e.action === action) && (!range || (e.created_at >= range[0] && e.created_at < range[1])),
+  );
 }
 export function groupDays(events: Entry[], now = new Date()) {
   const groups = new Map<string, Entry[]>();

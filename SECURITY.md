@@ -2,7 +2,7 @@
 
 ## Alcance de la beta
 
-Las correcciones se preparan para la beta 3.0 más reciente. Utiliza datos de prueba
+La rama de ensayo evalúa la beta 3.1. Utiliza datos de prueba
 y guarda copias independientes. Las pruebas automatizadas cubren escenarios
 concretos y no equivalen a una auditoría criptográfica independiente.
 
@@ -41,3 +41,16 @@ Bloquea la bóveda al dejar el dispositivo y cierra la sesión en equipos compar
 Las copias abiertas localmente producen un ZIP sin cifrar. Guárdalo solo en un
 equipo de confianza. Si sospechas que tu sesión está comprometida, cierra las
 demás sesiones y contacta con la persona responsable del servicio.
+
+## Accesos temporales en pruebas
+
+Usá un proyecto separado. Mantené los secretos de servidor fuera del cliente.
+Enviá el enlace y su código por canales distintos. Cualquiera que posea ambos
+podrá ejercer los permisos hasta la revocación o el vencimiento. Evitá acortadores,
+analítica de sesión y registros de cuerpos o cabeceras de autorización.
+La revocación impide solicitudes posteriores. Una transferencia ya autorizada puede
+completarse y las copias descargadas permanecen en el dispositivo del destinatario.
+
+La bóveda no analiza el contenido de las entregas en el servidor. Considerá los
+archivos recibidos como datos de terceros. Comprobá el origen antes de abrirlos.
+Supervisá la [limpieza periódica y sus límites](docs/acceso-temporal.md).

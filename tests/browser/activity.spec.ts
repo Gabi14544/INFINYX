@@ -18,7 +18,8 @@ test("activity paginates, retries, filters and keeps private details out", async
     await route.fulfill({ json: params.has("created_at") ? [] : items.slice(offset, offset + Number(params.get("limit"))) });
   });
   await login(page);
-  await page.getByRole("button", { name: "Actividad" }).click();
+  await page.getByRole("button", { name: "Administración", exact: true }).click();
+  await page.getByRole("button", { name: "Actividad", exact: true }).click();
   await expect(page.getByText("Borrar todo")).toHaveCount(0);
   await expect(page.getByText("Proteger Nuevo Documento")).toHaveCount(0);
   await expect(page.getByRole("alert")).toContainText("No se pudo");

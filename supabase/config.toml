@@ -1,9 +1,23 @@
 project_id = "infinyx"
 
 [functions.vault-access]
-# JWTs are verified against /auth/v1/user inside the handler, including current key formats.
+# JWTs are verified against /auth/v1/user inside the handler (including ECC/asymmetric JWTs).
+# Re-evaluate verify_jwt = true once the target Supabase project confirms gateway key compatibility.
+verify_jwt = false
+
+[functions.vault-cleanup]
+# Authenticated via constant-time VAULT_CLEANUP_SECRET Bearer token for scheduled cron execution.
 verify_jwt = false
 
 [auth.mfa.totp]
 enroll_enabled = true
 verify_enabled = true
+
+[functions.share-management]
+verify_jwt = false
+
+[functions.share-access]
+verify_jwt = false
+
+[functions.share-cleanup]
+verify_jwt = false

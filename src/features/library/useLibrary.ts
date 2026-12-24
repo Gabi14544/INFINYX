@@ -12,6 +12,7 @@ export function useLibrary() {
   const [warning, warn] = useState("");
   const [phase, setPhase] = useState<"loading" | "ready" | "saving" | "blocked">("loading");
   const revision = useRef<number | null>(null);
+  const [latest, setLatest] = useState<number | null>(null);
   const epoch = useRef(0);
   const pending = useRef(false);
 
@@ -33,6 +34,7 @@ export function useLibrary() {
       check();
       if (token !== epoch.current) return;
       revision.current = rev;
+      setLatest(rev);
       setLibrary(lib);
       setPhase("ready");
     } catch {
@@ -71,13 +73,20 @@ export function useLibrary() {
       const { user, vaultKey, check } = activeVault();
       const value = await sealLibrary(next, vaultKey, user.id, rev + 1);
       check();
-      const { data, error, status } = await supabase.rpc("save_library", { expected: rev, payload: value });
+      const removed = Object.keys(next.items).filter((id) => next.items[id]?.trashed && !library.items[id]?.trashed);
+      const args = { expected: rev, payload: value };
+      const { data, error, status } =
+        removed.length && import.meta.env.VITE_ENABLE_SHARING === "1"
+          ? await supabase.rpc("save_library_with_trash", { ...args, removed })
+          : await supabase.rpc("save_library", args);
       check();
       if (token !== epoch.current) return offline;
       if (error?.code === "PGRST202" || error?.code === "42883") reason = schema;
-      else if (status === 409 || error?.message.includes("Revision conflict") || (!error && data !== rev + 1)) reason = conflict;
+      else if (status === 409 || error?.message.includes("Revision conflict") || (!error && data !== rev + 1))
+        reason = conflict;
       if (error || data !== rev + 1) throw Error();
       revision.current = data;
+      setLatest(data);
       setLibrary(next);
       return "";
     } catch {
@@ -91,5 +100,5 @@ export function useLibrary() {
       if (token === epoch.current) setPhase(revision.current === null ? "blocked" : "ready");
     }
   }
-  return { library, save, warning, reload, saving: phase === "saving", phase };
+  return { revision: phase === "ready" ? latest : null, library, save, warning, reload, saving: phase === "saving", phase };
 }

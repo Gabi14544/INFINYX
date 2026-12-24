@@ -1,4 +1,6 @@
-# Despliegue de INFINYX v2
+# Despliegue de INFINYX (v2 histórico + actualización v3)
+
+> **Actualización `3.0.0-beta.1` (dic 2026):** Las secciones inferiores conservan la guía base `v2`. Para `3.0.0-beta.1` deben aplicarse además las migraciones `20261110100000_library.sql`, `20261111000000_second_factor.sql`, `20261112000000_operations.sql`, `20261221000000_security_hardening_v3.sql` y `20261221010000_vault_envelopes_and_tokens.sql`, desplegar `vault-access` y `vault-cleanup` (configurando `VAULT_CLEANUP_SECRET` ≥ 32 caracteres y un cron periódico para limpiar huérfanos > 48 h), y compilar el frontend con `VITE_SUPABASE_URL` para que `dist/_headers` restrinja `connect-src` al origen exacto del proyecto (sin `'unsafe-inline'` en `style-src`). MFA TOTP está habilitado en el cliente y exigido en servidor (`vault_factor_ok()`). La rotación de contraseña maestra sigue detrás de `VITE_ENABLE_KEY_ROTATION=0` por defecto.
 
 ## Requisitos y estado
 

@@ -16,7 +16,6 @@ test("preview fits the viewport and shows three accurate version sizes without d
     await page.getByText("Cifrar y subir").click();
     await page.getByText("Cerrar y ver en catálogo").click();
   }
-  await page.getByLabel("Cambiar a modo claro").click();
   await page.getByLabel("Visualizar " + name).click();
   const dialog = page.locator("dialog.preview");
   const versions = dialog.locator("li");

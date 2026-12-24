@@ -15,3 +15,4 @@ mapfile -t migrations < <(printf '%s\n' supabase/migrations/*.sql | sort -t_ -k1
 for migration in "${migrations[@]}"; do run_sql "$migration"; done
 run_sql tests/sql/security.sql
 run_sql tests/sql/library.sql
+run_sql tests/sql/shares.sql

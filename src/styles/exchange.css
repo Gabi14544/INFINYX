@@ -1,0 +1,70 @@
+.exchange { container-type: inline-size; overflow-wrap: anywhere; }
+.exchange p { color: var(--soft); font-size: .93rem; line-height: 1.65; }
+.exchange .flow { display: grid; gap: 18px; grid-template-columns: minmax(0,1fr); }
+.exchange .flow h2 { margin: 0; }
+.exchange .pairs, .exchange .totals { display:grid; gap:16px; grid-template-columns:repeat(2,minmax(0,1fr)); }
+.exchange .pairs > * { min-width:0; }
+.exchange .totals { grid-template-columns:repeat(3,minmax(0,1fr)); margin:24px 0; }
+.exchange .totals div {
+  background:linear-gradient(115deg,var(--surface),var(--bg)); border:1px solid var(--edge);
+  padding:20px; border-radius:16px; display:grid; gap:6px;
+}
+.exchange .totals strong { font:600 2rem var(--font-serif); }
+.exchange .panel button, .exchange .tools button, .exchange .flow h2, .timer, .soon {
+  display:inline-flex; gap:8px; align-items:center; justify-content:center; min-height:42px;
+}
+.exchange .flow h2 { justify-content:flex-start; }
+.exchange .tools { gap:12px; }
+.exchange .tools p { margin-right:auto; }
+.exchange .tools h2 { margin-right:auto; }
+.exchange .panel select, .exchange .panel input:not([type=checkbox]) { width:100%; min-width:0; }
+.exchange .panel label { grid-template-columns:minmax(0,1fr); gap:7px; }
+.exchange .pill {
+  border-radius:99px; background:var(--bg); color:var(--soft);
+  padding:6px 12px; font-size:.85rem; font-weight:600;
+}
+.exchange .active, .exchange .equal h2 { color:var(--green); }
+.exchange .different h2, .exchange .soon { color:var(--gold); }
+.exchange .invalid h2, .exchange .negative, .exchange .revoked { color:var(--red); }
+.exchange .same h2, .exchange .timer, .guest .flow > svg, .receipt > svg { color:var(--aqua); }
+.exchange .timer,.exchange .soon { font:550 .92rem Jet,monospace; font-variant-numeric:tabular-nums; }
+.exchange .hash-line { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:15px; align-items:center; }
+.exchange code { background:var(--bg); padding:12px; border-radius:8px; font: .9rem/1.7 Jet,monospace; user-select:all; }
+.exchange .receipt, .exchange .wizard { max-width:770px; padding:clamp(18px,3vw,32px); }
+.exchange .pin { text-align:center; font:600 clamp(1.15rem,4vw,1.8rem) Jet,monospace; letter-spacing:.24em; }
+.exchange .permission, .exchange .pick-list label {
+  display:flex; gap:12px; align-items:center; cursor:pointer;
+}
+.exchange input[type=checkbox] { width:18px; height:18px; accent-color:var(--primary); flex-shrink:0; }
+.exchange .permission input { margin-left:auto; }
+.exchange .permission,.exchange .pick-list>div,.guest-file {
+  padding:16px; background:var(--bg); border:1px solid var(--edge); border-radius:12px;
+}
+.exchange .permission:has(:checked) { border-color:var(--aqua); background:var(--tint); }
+.exchange .pick-list { display:grid; gap:10px; max-height:45vh; overflow:auto; padding:5px; }
+.exchange .pick-list .tools { padding:14px 0 0 30px; }
+ .exchange progress {
+  appearance:none; width:100%; height:6px; border:none;
+  background:var(--edge); border-radius:8px; overflow:hidden;
+}
+.exchange progress::-webkit-progress-bar { background:var(--edge); }
+.exchange progress::-webkit-progress-value { background:var(--primary); }
+.exchange progress::-moz-progress-bar { background:var(--aqua); }
+.exchange .wizard button[aria-pressed=true] { border-color:var(--aqua); background:var(--tint); }
+.exchange .guest-drop input { max-width:100%; }
+.exchange .guest-file > div { min-width:0; }
+.exchange .verdict p { max-width:none; }
+.exchange summary { color:var(--aqua); }
+.guest { width:min(92%,720px); margin:7vh auto; }
+.guest .brand { margin-bottom:32px; }
+.guest .guest-login { max-width:470px; margin:auto; padding:clamp(18px,4vw,36px); }
+.guest .guest-drop { padding:24px; justify-items:center; cursor:pointer; border:1px dashed var(--aqua); border-radius:14px; }
+.guest-file { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; }
+.guest h1 { font-size:clamp(1.6rem,4vw,2.2rem); }
+@container (width < 680px) {
+  .exchange .pairs,.exchange .hash-line { grid-template-columns:minmax(0,1fr); gap:8px; }
+  .exchange .totals { gap:5px; }
+  .exchange .totals div { padding:12px 6px; }
+  .exchange .totals small { font-size:.65rem; letter-spacing:0; }
+  .exchange .pairs > .panel { margin:6px 0; }
+}

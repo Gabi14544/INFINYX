@@ -1,6 +1,14 @@
 # Historial de cambios
 
-## 3.0.0-beta.1 · En preparación
+## 3.1.0-beta.1 · En pruebas
+
+- Comparación local de huellas por documento y versión, con selección de ambos lados.
+- Enlaces temporales con código, permisos separados, revocación y copias cifradas.
+- Bandeja privada con aceptación como documento o versión y rechazo explícito.
+- Actividad, cuotas, cuatro migraciones y tres funciones de Supabase para ensayo.
+- Pruebas de criptografía, permisos, PostgreSQL, navegador y Supabase local.
+
+## 3.0.0-beta.1
 
 La primera beta reúne los cambios probados en las candidatas 3.0.0-rc.1 y
 3.0.0-rc.2. Está destinada a evaluaciones con documentos de prueba.

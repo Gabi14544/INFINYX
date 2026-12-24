@@ -20,7 +20,12 @@ export function base64ToBuffer(value: string): ArrayBuffer {
 }
 async function passwordMaterial(password: string, usage: KeyUsage): Promise<CryptoKey> {
   if (!password) throw new Error("La contraseña no puede estar vacía.");
-  return crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, [usage]);
+  const encoded = new TextEncoder().encode(password);
+  try {
+    return await crypto.subtle.importKey("raw", encoded, "PBKDF2", false, [usage]);
+  } finally {
+    encoded.fill(0);
+  }
 }
 export async function deriveKey(passphrase: string, salt: Uint8Array<ArrayBuffer>): Promise<CryptoKey> {
   if (salt.length !== 32) throw new Error("La sal de bóveda debe tener 32 bytes.");

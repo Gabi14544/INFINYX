@@ -1,61 +1,98 @@
 .shell {
-  display: grid;
-  grid-template-columns: 210px minmax(0, 1fr);
-  grid-template-rows: auto 1fr;
-  min-height: 100svh;
-}
-.shell.folded {
-  grid-template-columns: minmax(0, 1fr);
-}
-.shell .bar {
-  grid-column: 1/-1;
-  padding: 16px 3%;
-  border-bottom: 1px solid var(--edge);
-  background: var(--surface);
-  gap: 10px;
-}
-.rail {
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  background: var(--surface);
-  border-right: 1px solid var(--edge);
-  padding: 20px 12px;
+  min-height: 100svh;
+  background-color: var(--bg);
 }
-.rail[hidden] {
-  display: none;
-}
-.rail small {
-  margin: 22px 12px 8px;
-}
-.rail button {
+.bar-right {
   display: flex;
   align-items: center;
-  gap: 10px;
-  border: 0;
-  text-align: left;
-  overflow-wrap: anywhere;
-  color: var(--soft);
+  gap: 8px;
+  margin-left: auto;
 }
-.rail button:hover,
-.shell button:not(.primary):hover,
-.panel button:not(.primary):hover {
+.bar-desktop-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.drawer-head,
+.drawer-footer {
+  display: none;
+}
+.shell button:not(.primary):not(.danger-btn):not(.icon-action):not(.editorial-tab):not(.subnav-tab):not(.folder-chip):not(.view-toggle-btn):hover,
+.panel button:not(.primary):not(.danger-btn):not(.icon-action):hover {
   background: var(--tint);
   color: var(--aqua);
 }
 .desk {
-  padding: clamp(16px, 3vw, 55px);
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 28px 32px 48px;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.desk-top {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.desk-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+.desk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
 .desk h1 {
-  font-size: clamp(1.8rem, 3vw, 2.7rem);
-  margin: 18px auto 20px 0;
+  font-size: clamp(1.9rem, 3.2vw, 2.65rem);
+  margin: 2px auto 0 0;
   overflow-wrap: anywhere;
 }
 .desk h2,
 .panel h2 {
-  font-size: 1.3rem;
-  margin: 20px 0 10px;
+  font-size: 1.25rem;
+  margin: 14px 0 8px;
+}
+.desk-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.desk-stage > .exchange {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.auth-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--green-bg);
+  border: 1px solid var(--green-edge);
+  color: var(--green);
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+.trash-note {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--soft);
+}
+.folder-delete-actions {
+  justify-content: flex-end;
+  margin-top: 16px;
 }
 .tools {
   gap: 10px;
@@ -65,20 +102,20 @@ body .panel,
 .blank {
   background: var(--surface);
   border: 1px solid var(--edge);
-  border-radius: 16px;
-  padding: 20px;
-  margin: 16px 0;
+  border-radius: 14px;
+  padding: 16px;
+  margin: 4px 0;
   color: var(--text);
-  font-size: 0.92rem;
+  font-size: 0.9rem;
   overflow-wrap: anywhere;
 }
 body dialog.panel {
   margin: auto;
-  max-width: min(94vw, 500px);
+  max-width: min(94vw, 520px);
 }
 dialog::backdrop {
-  background: #030913aa;
-  backdrop-filter: blur(6px);
+  background: rgba(29, 27, 22, 0.36);
+  backdrop-filter: blur(5px);
 }
 .panel select {
   font-family: Inter, sans-serif;
@@ -90,46 +127,41 @@ dialog::backdrop {
 .blank {
   display: grid;
   place-items: center;
-  padding: 6vh 12px;
+  padding: 7vh 16px;
   text-align: center;
   color: var(--soft);
-}
-.catalog {
-  overflow: auto;
-  padding: 6px 0;
-}
-.catalog table {
-  width: 100%;
-  text-align: left;
-  font-size: 0.86rem;
-}
-.catalog th,
-.catalog td {
-  padding: 15px 10px;
-  border-color: var(--edge);
-}
-.catalog th {
-  font-size: 0.78rem;
-  font-weight: 500;
-  color: var(--soft);
-}
-.catalog tr + tr {
-  border-top: 1px solid var(--edge);
-}
-.catalog td button {
-  padding: 7px;
-  font-size: 0.8rem;
-}
-.catalog td div {
-  gap: 5px;
-}
-.catalog td:last-child > div {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
+  gap: 6px;
 }
 .skeleton {
-  background: linear-gradient(80deg, var(--surface), var(--tint), var(--surface));
+  background: linear-gradient(90deg, var(--surface), var(--surface-2), var(--surface));
   padding: 22px;
-  border-radius: 16px;
+  border-radius: 14px;
+  border: 1px solid var(--edge);
+}
+.upload-progress {
+  display: block;
+  width: 100%;
+  height: 0.45rem;
+  border: 0;
+  border-radius: 9999px;
+  overflow: hidden;
+  appearance: none;
+  background: var(--surface-2);
+}
+.upload-progress::-webkit-progress-bar {
+  background: var(--surface-2);
+  border-radius: 9999px;
+}
+.upload-progress::-webkit-progress-value {
+  background: var(--primary);
+  border-radius: 9999px;
+  transition: width 300ms ease-out;
+}
+.upload-progress::-moz-progress-bar {
+  background: var(--primary);
+  border-radius: 9999px;
+}
+.upload-progress.failed::-webkit-progress-value,
+.upload-progress.failed::-moz-progress-bar {
+  background: var(--red);
 }

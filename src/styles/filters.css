@@ -1,19 +1,24 @@
 body .filters {
-  padding: 16px 20px 4px;
+  padding: 12px 16px 4px;
+  margin: 0;
+  flex-shrink: 0;
   container-type: inline-size;
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: 14px;
 }
 .filters .search-line,
 .filter-fields {
   display: grid;
   align-items: end;
-  gap: 12px;
+  gap: 10px;
 }
 .search-line {
-  grid-template-columns: minmax(0, 1fr) 148px var(--control) var(--control);
+  grid-template-columns: minmax(0, 1fr) 148px var(--control);
 }
 .filter-fields {
   grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
-  padding: 2px 0 16px;
+  padding: 2px 0 14px;
   animation: reveal 0.18s ease;
 }
 @keyframes reveal {
@@ -36,7 +41,7 @@ body .filters :is(select, input, button),
   padding: 0 12px;
   width: 100%;
   min-width: 0;
-  font-size: 0.88rem;
+  font-size: 0.86rem;
 }
 .filters button,
 .filters summary,
@@ -64,6 +69,7 @@ body .filters :is(select, input, button),
   border-radius: 0;
   outline: none;
   box-shadow: none;
+  color: var(--text);
 }
 .search-field svg {
   flex: none;
@@ -71,9 +77,11 @@ body .filters :is(select, input, button),
 .filters kbd {
   white-space: nowrap;
   font:
-    0.72rem Jet,
+    0.7rem Jet,
     monospace;
   border: 1px solid var(--edge);
+  background: var(--surface);
+  color: var(--soft);
   padding: 3px 6px;
   border-radius: 5px;
 }
@@ -84,12 +92,14 @@ body .filters :is(select, input, button),
   justify-content: center;
 }
 .filters details {
-  border-top: 1px solid var(--edge);
+  border-top: 1px solid var(--edge-soft);
+  margin-top: 10px;
 }
 .filters summary {
-  font-weight: 550;
+  font-weight: 500;
   min-height: 44px;
-  font-size: 0.86rem;
+  font-size: 0.84rem;
+  color: var(--text);
 }
 .filters summary::-webkit-details-marker {
   display: none;
@@ -98,7 +108,7 @@ body .filters :is(select, input, button),
   color: var(--aqua);
   padding: 1px 7px;
   background: var(--tint);
-  border-radius: 8px;
+  border-radius: 999px;
 }
 .filters summary span:last-child {
   margin-left: auto;
@@ -113,13 +123,15 @@ body .filters :is(select, input, button),
   padding-bottom: 12px;
 }
 body .filters .chips button {
-  background: var(--tint);
-  color: var(--aqua);
+  background: var(--surface-2);
+  border-color: var(--edge);
+  color: var(--text);
+  border-radius: 999px;
   width: auto;
   height: auto;
   max-width: 100%;
-  padding: 5px 10px;
-  font-size: 0.8rem;
+  padding: 5px 11px;
+  font-size: 0.78rem;
   overflow-wrap: anywhere;
 }
 @container (width < 820px) {
@@ -132,7 +144,7 @@ body .filters .chips button {
 }
 @container (width < 540px) {
   .filters .search-line {
-    grid-template-columns: 1fr var(--control) var(--control);
+    grid-template-columns: 1fr var(--control);
   }
   .search-field {
     grid-column: 1/-1;

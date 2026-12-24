@@ -1,0 +1,165 @@
+/* Mobile drawer navigation, compact typography & responsive Ivory controls */
+@media (max-width: 900px) {
+  .editorial-bar-inner {
+    padding: 0 14px;
+  }
+  .editorial-bar-top {
+    height: 54px;
+    gap: 8px;
+  }
+  .editorial-bar-top .brand {
+    font-size: 1.08rem;
+    gap: 7px;
+  }
+  .editorial-bar-top .brand img {
+    width: 24px;
+    height: 24px;
+  }
+  .editorial-badge,
+  .editorial-status,
+  .bar-desktop-actions {
+    display: none;
+  }
+  .shell button.menu-toggle {
+    display: inline-flex;
+  }
+  .editorial-tabs {
+    gap: 20px;
+  }
+  .shell button.editorial-tab {
+    padding: 9px 0;
+    font-size: 0.84rem;
+  }
+  .drawer-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: rgba(29, 27, 22, 0.36);
+    backdrop-filter: blur(2px);
+  }
+  .editorial-drawer {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 50;
+    width: min(84vw, 300px);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    padding: 14px;
+    border-right: 1px solid var(--edge);
+    background: var(--surface);
+    box-shadow: 0 18px 48px rgba(29, 27, 22, 0.25);
+  }
+  .drawer-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 2px 4px 12px;
+    border-bottom: 1px solid var(--edge-soft);
+  }
+  .drawer-head .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 1.08rem;
+  }
+  .drawer-footer {
+    display: grid;
+    gap: 8px;
+    margin-top: auto;
+    padding-top: 14px;
+    border-top: 1px solid var(--edge-soft);
+  }
+  .drawer-footer button {
+    width: 100%;
+    justify-content: center;
+  }
+  .desk {
+    padding: 18px 14px 32px;
+    gap: 12px;
+  }
+  .desk > .desk-top > small {
+    font-size: 0.66rem;
+  }
+  .desk h1 {
+    font-size: 1.7rem;
+  }
+  .ivory-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ivory-kpis article {
+    padding: 12px 14px;
+  }
+  .ivory-kpis strong {
+    font-size: 1.35rem;
+  }
+  .subnav {
+    gap: 18px;
+  }
+  .folder-ribbon {
+    gap: 8px;
+  }
+  .view-toggle {
+    margin-left: 0;
+  }
+  .desk-actions button,
+  .shell .primary {
+    padding: 8px 13px;
+    font-size: 0.8rem;
+  }
+  .catalog-scroll {
+    max-height: none;
+    overflow: visible;
+  }
+  .catalog tbody tr {
+    gap: 6px 12px;
+    padding: 12px 14px;
+  }
+  .catalog tbody tr.doc-row {
+    height: auto;
+    padding: 10px 12px;
+    gap: 6px 10px;
+  }
+  .catalog td {
+    padding: 2px 4px;
+  }
+  .doc-check-cell {
+    width: auto;
+  }
+  .doc-name-cell {
+    min-width: 0;
+    max-width: none;
+    flex: 1;
+  }
+  .doc-actions-cell {
+    width: 100%;
+    padding-top: 6px;
+    border-top: 1px solid var(--edge-soft);
+  }
+  .catalog td:last-child > div.doc-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+  .share-catalog .catalog-scroll {
+    overflow-x: auto;
+  }
+  .share-row td {
+    display: table-cell;
+    border: 0;
+  }
+  .share-catalog thead {
+    display: table-header-group;
+  }
+  .share-catalog tbody {
+    display: table-row-group;
+  }
+  .share-catalog tr {
+    display: table-row;
+    border-top: 1px solid var(--edge-soft);
+  }
+  .guest {
+    margin: 14px auto;
+  }
+}

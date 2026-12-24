@@ -1,10 +1,13 @@
+import DemoTools from "./DemoTools";
+import { tools, type Library, empty } from "../library/model";
 import Activity, { pageSize, type FetchEvents } from "../activity/Activity";
 import { filterLocal, type Entry } from "../activity/model";
 import { useState, useCallback } from "react";
+import { Folder } from "lucide-react";
 import Workspace from "../library/Workspace";
 import type { VaultDocument } from "../../shared/types";
-import { type Library, empty } from "../library/model";
 import { formatSize } from "../vault/utils/formatters";
+
 const names = ["Contrato de diseño.pdf", "Atlas del océano.jpg", "Notas de la reunión.txt", "Informe trimestral.pdf"];
 function sample(name: string, i: number): VaultDocument {
   const date = new Date(Date.now() - 86400000 * i).toISOString();
@@ -18,11 +21,18 @@ function sample(name: string, i: number): VaultDocument {
     latestVersion: { file_size: (i + 1) * 176854, sha256_hash: "simulado" } as VaultDocument["latestVersion"],
   };
 }
-const start = {
+const start: Library = {
   ...empty,
   folders: ["Estudio", "Personal"],
   items: { "0": { star: true, folder: "Estudio" }, "1": { folder: "Personal" } },
 };
+function extInfo(name: string): [string, string] {
+  const ext = name.split(".").pop()?.toUpperCase() ?? "DOC";
+  if (ext === "PDF") return ["pdf", "PDF"];
+  if (ext === "JPG" || ext === "JPEG" || ext === "PNG") return ["img", ext];
+  return ["txt", ext];
+}
+
 export default function Demo() {
   const [lib, save] = useState<Library>(start);
   const [docs, update] = useState(() => names.map(sample));
@@ -50,11 +60,11 @@ export default function Demo() {
   }
   return (
     <Workspace
+      demo
       docs={docs}
       library={lib}
       save={async (v) => {
         save(v);
-
         return "";
       }}
       toolbar={
@@ -79,7 +89,9 @@ export default function Demo() {
         </div>
       }
       extra={(s) =>
-        s === "Actividad" ? (
+        tools.includes(s) ? (
+          <DemoTools section={s} docs={docs} library={lib} />
+        ) : s === "Actividad" ? (
           <>
             <p>Eventos simulados · Demo local</p>
             <Activity load={load} />
@@ -90,8 +102,8 @@ export default function Demo() {
           </div>
         ) : null
       }
-      row={(d, tools) => (
-        <tr key={d.id}>
+      row={(d, itemTools) => (
+        <tr key={d.id} data-doc-item>
           <td>◇</td>
           <td>{d.name}</td>
           <td>v{d.versionCount}</td>
@@ -99,10 +111,36 @@ export default function Demo() {
           <td>{formatSize(d.latestVersion!.file_size)}</td>
           <td>{d.updatedAt.slice(0, 10)}</td>
           <td>
-            <div className="tools">{tools}</div>
+            <div className="tools">{itemTools}</div>
           </td>
         </tr>
       )}
+      card={(d, itemTools) => {
+        const [kind, label] = extInfo(d.name);
+        const entry = lib.items[d.id];
+        return (
+          <article key={d.id} className="doc-card" data-doc-item data-ext={kind}>
+            <div className="doc-card-thumb">
+              <div className="doc-card-sheet" aria-hidden="true">
+                <div className="doc-card-lines"><i /><i /><i /></div>
+                <span className="doc-card-ext">{label}</span>
+              </div>
+              <span className="doc-card-version">v{d.versionCount}</span>
+            </div>
+            <div className="doc-card-body">
+              {entry?.folder && (
+                <span className="doc-card-folder"><Folder size={12} /><span>{entry.folder}</span></span>
+              )}
+              <h3 className="doc-card-title">{entry?.alias || d.name}</h3>
+              <div className="doc-card-meta">
+                <span>{formatSize(d.latestVersion!.file_size)}</span>
+                <span>{d.updatedAt.slice(0, 10)}</span>
+              </div>
+            </div>
+            <div className="doc-card-actions">{itemTools}</div>
+          </article>
+        );
+      }}
     />
   );
 }

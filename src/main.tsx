@@ -14,6 +14,21 @@ async function start() {
     return;
   }
   try {
+    const path = location.pathname.replace(/\/$/, "");
+    if (path === "/compartir" || path === "/c") {
+      // Una segunda invitación en la misma pestaña puede cambiar solo el fragmento.
+      window.addEventListener("hashchange", () => location.reload(), { once: true });
+      const fragment = location.hash.slice(1);
+      history.replaceState(null, "", location.pathname);
+      if (import.meta.env.VITE_ENABLE_SHARING !== "1") {
+        root.render(<main className="panel">Este entorno no admite accesos temporales.</main>);
+        return;
+      }
+      readPublicConfig(import.meta.env);
+      const { default: GuestAccess } = await import("./features/guest/GuestAccess");
+      root.render(<GuestAccess fragment={fragment} />);
+      return;
+    }
     readPublicConfig(import.meta.env);
     const { default: App } = await import("./App");
     root.render(

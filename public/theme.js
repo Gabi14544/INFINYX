@@ -1,5 +1,5 @@
 try {
-  document.documentElement.classList.toggle("dark", localStorage.getItem("infinyx-theme") !== "light");
+  document.documentElement.classList.toggle("dark", localStorage.getItem("infinyx-theme") === "dark");
 } catch {
   // Keep the initial theme when storage is unavailable.
 }

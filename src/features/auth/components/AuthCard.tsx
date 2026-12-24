@@ -6,7 +6,7 @@ import ThemeToggle from "../../../shared/components/ThemeToggle";
 export default function AuthCard() {
   const auth = useAuthStore();
   const [register, tab] = useState(new URLSearchParams(location.search).has("registro"));
-  const [email, setEmail] = useState(auth.user?.email ?? "");
+  const [email, setEmail] = useState("");
   const [password, pass] = useState("");
   const [otp, code] = useState("");
   const [factor, totp] = useState("");
@@ -57,7 +57,7 @@ export default function AuthCard() {
               const normalized = email.trim().toLowerCase();
               setEmail(normalized);
               notify(false);
-              if ((await auth.signUp(normalized, password)) === "existing") selectTab(false);
+              await auth.signUp(normalized, password);
             } else await auth.signIn(email, password, factor);
             pass("");
             totp("");

@@ -40,7 +40,7 @@ describe("v2 batch deletion", () => {
     fake.access.mockRejectedValue(new Error("Contraseña incorrecta"));
     expect(await useVaultStore.getState().deleteDocumentsBatch(["a"], "wrong password")).toBe(false);
     expect(useVaultStore.getState().documents).toHaveLength(1);
-    expect(useDownloadAuthStore.getState().downloadSessionPassword).toBeNull();
+    expect(useDownloadAuthStore.getState().downloadAuthToken).toBeNull();
   });
   it("does not start another chunk or restore secrets after lock", async () => {
     let finish!: (value: unknown) => void;
@@ -56,6 +56,6 @@ describe("v2 batch deletion", () => {
     finish({ ok: true, deletedIds: ids.slice(0, 50), failedIds: [] });
     expect(await pending).toBe(false);
     expect(fake.access).toHaveBeenCalledTimes(1);
-    expect(useDownloadAuthStore.getState().downloadSessionPassword).toBeNull();
+    expect(useDownloadAuthStore.getState().downloadAuthToken).toBeNull();
   });
 });

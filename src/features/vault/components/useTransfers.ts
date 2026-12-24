@@ -18,7 +18,7 @@ export function useTransfers() {
 
   // Estados de selección múltiple y borrado masivo
   const [selectedIdsState, setSelectedIds] = useState<string[]>([]);
-  const [bulkDeleteMode, setBulkDeleteMode] = useState<"selected" | "all" | null>(null);
+  const [bulkDeleteMode, setBulkDeleteMode] = useState<"selected" | "all" | "trash" | null>(null);
 
   const vaultKey = useAuthStore((s) => s.vaultKey);
   const signOut = useAuthStore((s) => s.signOut);
@@ -30,7 +30,7 @@ export function useTransfers() {
   const downloadAndDecrypt = useVaultStore((s) => s.downloadAndDecrypt);
   const clearError = useVaultStore((s) => s.clearError);
 
-  const downloadSessionPassword = useDownloadAuthStore((s) => s.downloadSessionPassword);
+  const getValidToken = useDownloadAuthStore((s) => s.getValidToken);
 
   useEffect(() => {
     if (vaultKey) {
@@ -92,7 +92,7 @@ export function useTransfers() {
       requestSetup();
       return;
     }
-    if (downloadSessionPassword !== null) {
+    if (getValidToken() !== null) {
       void runDownload(doc);
       return;
     }

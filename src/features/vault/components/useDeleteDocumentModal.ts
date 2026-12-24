@@ -16,8 +16,9 @@ export interface DeleteDocumentModalProps {
 
 export function useDeleteDocumentModal({ doc, open, onClose, onDeleted }: DeleteDocumentModalProps) {
   const user = useAuthStore((s) => s.user);
-  const downloadSessionPassword = useDownloadAuthStore((s) => s.downloadSessionPassword);
-  const setDownloadSessionPassword = useDownloadAuthStore((s) => s.setDownloadSessionPassword);
+  const downloadAuthToken = useDownloadAuthStore((s) => s.downloadAuthToken);
+  const getValidToken = useDownloadAuthStore((s) => s.getValidToken);
+  const setDownloadAuthToken = useDownloadAuthStore((s) => s.setDownloadAuthToken);
   const deleteDocument = useVaultStore((s) => s.deleteDocument);
 
   const [password, setPassword] = useState("");
@@ -65,7 +66,7 @@ export function useDeleteDocumentModal({ doc, open, onClose, onDeleted }: Delete
 
     try {
       // Paso 2: Validación de Seguridad si la contraseña no está en RAM
-      if (downloadSessionPassword === null) {
+      if (getValidToken() === null) {
         if (password.length === 0) {
           setError("Introduce tu contraseña de descarga/autorización.");
           setBusy(false);
@@ -73,10 +74,13 @@ export function useDeleteDocumentModal({ doc, open, onClose, onDeleted }: Delete
         }
 
         const generation = sensitiveGeneration();
-        await vaultAccess("verify", password);
+        const verified = await vaultAccess<{ ok: true; authToken?: string; expiresAt?: string }>("verify", password);
         if (generation !== sensitiveGeneration()) return;
+        if (typeof verified.authToken !== "string" || !verified.authToken) {
+          throw new Error("Respuesta de autorización inválida.");
+        }
 
-        setDownloadSessionPassword(password);
+        setDownloadAuthToken(verified.authToken, verified.expiresAt);
       }
 
       // Ejecutar la eliminación del documento y sus versiones
@@ -97,7 +101,7 @@ export function useDeleteDocumentModal({ doc, open, onClose, onDeleted }: Delete
     }
   };
 
-  const hasAuthorizedSession = downloadSessionPassword !== null;
+  const hasAuthorizedSession = Boolean(downloadAuthToken && getValidToken());
 
   return { doc, onClose, hasAuthorizedSession, handleDelete, password, setPassword, showPassword, setShowPassword, busy, error };
 }

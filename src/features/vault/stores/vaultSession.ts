@@ -21,10 +21,10 @@ export function activeVault() {
     },
   };
 }
-export function downloadPassword(): string {
-  const password = useDownloadAuthStore.getState().downloadSessionPassword;
-  if (!password) throw new Error("Introduce tu contraseña de descarga/autorización.");
-  return password;
+export function downloadAuthToken(): string {
+  const token = useDownloadAuthStore.getState().getValidToken();
+  if (!token) throw new Error("Introduce tu contraseña de descarga/autorización.");
+  return token;
 }
 export function toVersionDescriptor(doc: VaultDocument): VaultVersionDescriptor | null {
   const v = doc.latestVersion;
@@ -63,6 +63,7 @@ export interface VaultActions {
     logicalName?: string,
     folder?: FolderMetadata,
     signal?: AbortSignal,
+    delivery?: string,
   ) => Promise<string | null>;
   uploadDocumentsBatch: (
     items: Array<{ file: File; logicalName?: string; folder?: FolderMetadata }>,

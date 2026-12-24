@@ -5,7 +5,7 @@ import { createUploader } from "./commitUpload";
 export function uploads(set: SetVault, get: GetVault): Pick<VaultActions, "uploadDocument" | "uploadDocumentsBatch"> {
   const uploadOne = createUploader(set, get);
   return {
-    uploadDocument: async (file, key, logicalName, folder, signal) => {
+    uploadDocument: async (file, key, logicalName, folder, signal, delivery) => {
       if (get().isLoading) return null;
       const generation = sensitiveGeneration();
       set({
@@ -15,7 +15,7 @@ export function uploads(set: SetVault, get: GetVault): Pick<VaultActions, "uploa
         batchUploadProgress: null,
       });
       try {
-        const id = await uploadOne(file, key, logicalName, folder, signal);
+        const id = await uploadOne(file, key, logicalName, folder, signal, delivery);
         await get().fetchDocuments();
         if (generation === sensitiveGeneration()) set({ isLoading: false, uploadStatus: "done" });
         return id;

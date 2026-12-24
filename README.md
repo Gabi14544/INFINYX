@@ -1,4 +1,4 @@
-# INFINYX · 3.0.0-beta.1
+# INFINYX · 3.1.0-beta.1
 
 INFINYX cifra documentos y carpetas en el navegador antes de subirlos. La bóveda
 permite buscar archivos, organizarlos, consultar hasta tres versiones por documento
@@ -7,6 +7,14 @@ y comprobar la integridad de una descarga.
 **Beta para evaluación con datos de prueba.** Conserva copias independientes y
 comprueba que puedes restaurarlas. Consulta los [cambios](CHANGELOG.md) y la
 [política de seguridad](SECURITY.md) antes de usarla.
+
+## Novedades de la rama Infinyx_prueba
+
+En **Herramientas** podés comparar huellas SHA-256, crear accesos temporales
+y revisar entregas cifradas. Para probarlo usá `pnpm dev:local` con Supabase local.
+La ruta `/demo` simula las pantallas con datos ficticios y `/compartir/` recibe invitados.
+En una compilación conectada el módulo está desactivado por defecto.
+Consultá la [guía de instalación y prueba](docs/acceso-temporal.md).
 
 ## Cómo funciona
 
@@ -50,8 +58,8 @@ Sube un TXT, vuelve a descargarlo y compara sus bytes. Prueba la organización,
 las versiones y una copia desde Ajustes. La papelera se vacía manualmente.
 La acción **Borrar todo** elimina también las versiones y los archivos de la papelera.
 
-El script usa la API local en 54321 y el mismo manejador de autorización en Node.
-Requiere puertos predeterminados y una base local con las siete migraciones.
+El script usa la API local en 54321 y los mismos manejadores de autorización en Node.
+Requiere puertos predeterminados y una base local con las once migraciones.
 Para una instancia local antigua, revisa las migraciones pendientes y aplica
 `pnpm exec supabase migration up --local` tras guardar una copia.
 La confirmación del alta depende de la configuración local de Auth.
@@ -119,7 +127,7 @@ manual desde GitHub Actions. Usa datos ficticios y servicios locales.
 - `browser` ejecuta Playwright en Chromium, Firefox y WebKit. Los informes y la
   cobertura de cada motor se conservan como artefactos durante siete días.
 - `integration` levanta Supabase local y comprueba Auth, Storage y PostgreSQL con
-  el manejador de `vault-access` ejecutado en Node.
+  los manejadores de las funciones ejecutados en Node.
 - `INFINYX-ready` exige el éxito de los tres grupos. Para impedir merges con
   fallos, selecciona este control como obligatorio en la protección de `main`.
 

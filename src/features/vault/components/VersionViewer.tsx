@@ -41,7 +41,7 @@ export default function VersionViewer({ doc, close }: { doc: VaultDocument; clos
   const job = useRef<AbortController | null>(null);
   useEffect(() => () => job.current?.abort(), []);
   async function run(version: DocumentVersionRow, preview: boolean) {
-    if (!useDownloadAuthStore.getState().downloadSessionPassword) {
+    if (!useDownloadAuthStore.getState().getValidToken()) {
       ask({ version, preview });
       return;
     }
